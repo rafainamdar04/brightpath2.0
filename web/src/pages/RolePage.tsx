@@ -112,7 +112,7 @@ export function RolePage({ model, roleId }: { model: Model; roleId: string }) {
               <div key={t} className="tier"><h3>{label}</h3>
                 <div className="rows">{rows.slice(0, 12).map(p => (
                   <div key={p.id} className="row">
-                    <span className="grow"><span>{model.byId[p.id].name}{have.has(p.id) && <span className="tag st-proven" style={{ marginLeft: 8 }}>you</span>}</span></span>
+                    <span className="grow"><span>{model.byId[p.id].name}{have.has(p.id) && <span className="tag st-proven" style={{ marginLeft: 8 }}>you</span>}{p.est && <span className="small muted" style={{ marginLeft: 8 }} title="This role's survey year did not ask about this tool, so the share is estimated from people's other tools">est.</span>}</span></span>
                     <span className="mini"><i style={{ width: pct(val(p)) }} /></span>
                     <span className="num w44 small">{pct(val(p))}</span>
                   </div>))}</div>

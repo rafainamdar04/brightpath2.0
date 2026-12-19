@@ -1,6 +1,6 @@
 // BrightPath engine: runs the trained model in the browser. No server, no LLM.
 export type Skill = { id: string; label: string; name: string; cat: string; aliases: string[]; exact: string[]; share: number; n: number };
-export type ProfileRow = { id: string; p: number; lift: number; tier: 'core' | 'common' | 'distinctive' | 'occasional'; pe: number | null; trend?: number };
+export type ProfileRow = { id: string; p: number; lift: number; tier: 'core' | 'common' | 'distinctive' | 'occasional'; pe: number | null; trend?: number; est?: boolean };
 export type Role = {
   id: string; title: string; family: string; survey_label: string; n: number; n_by_year?: Record<string, number>; n_early: number; share: number;
   profile: ProfileRow[]; next: { cols: string[]; co: (number | null)[][] };
@@ -124,7 +124,9 @@ export function gaps(model: Model, roleId: string, have: Set<string>, limit = 12
     const prof = model.profMap[roleId][c];
     const why = vals.length
       ? `${Math.round(cond * 100)}% of people in the role with skills like yours use it`
-      : `${Math.round(pr * 100)}% of people in the role use it`;
+      : prof?.est
+        ? `about ${Math.round(pr * 100)}% of people in the role use it (estimated)`
+        : `${Math.round(pr * 100)}% of people in the role use it`;
     out.push({ id: c, p: pr, pe: prof?.pe ?? null, lift: prof?.lift ?? 1, tier: prof?.tier ?? 'occasional', score, gain, after: pre, why, trend: prof?.trend });
   });
   out.sort((a, b) => b.score - a.score);

@@ -156,6 +156,31 @@ def build(surveys, out):
     tr, ca = train_test_split(tr, test_size=0.125, random_state=SEED, stratify=strat[tr])
     fit = np.concatenate([tr, ca])
 
+    # ---- 0. cross-year imputation. Some tools were only asked in one year (pandas, PyTorch: 2024; LangChain,
+    # pytest: 2026), and some roles only exist in one year (AI/ML engineer: 2026). For a person who was not asked
+    # about a tool, estimate the chance they use it from the tools asked in both years (languages, databases,
+    # web frameworks, ...), with a logistic regression fitted on training-split people who were asked.
+    col_years = [{yy for yy, _ in qof[k]} for k in keep]
+    shared = np.array([j for j in range(S) if col_years[j] >= set(surveys)])
+    Q = np.tile(((X[tr] * A[tr]).sum(0) / np.maximum(A[tr].sum(0), 1)).astype(np.float32), (N, 1))
+    n_imp = 0
+    if len(surveys) > 1 and len(shared) >= 10:
+        tr_mask = np.zeros(N, bool); tr_mask[tr] = True
+        for j in range(S):
+            if len(col_years[j]) == len(surveys):
+                continue
+            src = tr_mask & (A[:, j] == 1); dst = A[:, j] == 0
+            pos = int(X[src, j].sum())
+            if pos < 30 or pos > src.sum() - 30 or not dst.any():
+                continue
+            m = LogisticRegression(C=0.5, max_iter=300).fit(X[src][:, shared], X[src, j])
+            Q[dst, j] = m.predict_proba(X[dst][:, shared])[:, 1]
+            n_imp += 1
+    print(f"cross-year imputation: {n_imp} tools from {len(shared)} shared tools")
+    imputation = {"tools": n_imp, "shared_features": int(len(shared))}
+    def filled(rows):
+        return X[rows] * A[rows] + (1 - A[rows]) * Q[rows]
+
     def profiles(rows, smooth=1.0, min_avail=15):
         Xr, Ar, yrows = X[rows], A[rows], y[rows]
         g_num = (Xr * Ar).sum(0); g_den = Ar.sum(0)
@@ -164,7 +189,8 @@ def build(surveys, out):
         for r in range(R):
             m = yrows == r
             num = (Xr[m] * Ar[m]).sum(0); den_ = Ar[m].sum(0)
-            P[r] = np.where(den_ >= min_avail, (num + smooth * gp * 2) / (den_ + 2 * smooth), gp)
+            est = Q[rows][m].mean(0) if m.any() else gp
+            P[r] = np.where(den_ >= min_avail, (num + smooth * gp * 2) / (den_ + 2 * smooth), est)
             D[r] = den_
         return P, D, gp
 
@@ -206,23 +232,23 @@ def build(surveys, out):
 
     # Candidate 2: logistic regression on features where a skill the person was not asked about is filled
     # with its overall share (mean imputation, no role information), so both years can train one model.
-    gshare = (X[tr] * A[tr]).sum(0) / np.maximum(A[tr].sum(0), 1)
-    imp = lambda Xm, Am: Xm * Am + (1 - Am) * gshare
-    lr = LogisticRegression(C=0.2, max_iter=1000).fit(imp(X[tr], A[tr]), y[tr])
-    Lca_lr = lr.decision_function(imp(X[ca], A[ca]))
+    lr = LogisticRegression(C=0.2, max_iter=1000).fit(filled(tr), y[tr])
+    Lca_lr = lr.decision_function(filled(ca))
     def nll_lr(T_):
         p = softmax(Lca_lr, T_); return -np.mean(np.log(p[np.arange(len(ca)), y[ca]] + 1e-12))
     T_lr = float(min(Ts, key=nll_lr))
     lr_prior = np.log(prior)
 
-    def model_logits(kind, Pm, Xm, Am, beta):
+    imp = lambda Xm, Am, Qm: Xm * Am + (1 - Am) * Qm      # Qm is ignored where everything was asked (Am = 1)
+
+    def model_logits(kind, Pm, Xm, Am, beta, Qm=0.0):
         if kind == "nb":
             return nb_logits(Pm, Xm, Am, beta * logprior) / T
-        return (lr.decision_function(imp(Xm, Am)) - (1 - beta) * lr_prior) / T_lr
+        return (lr.decision_function(imp(Xm, Am, Qm)) - (1 - beta) * lr_prior) / T_lr
 
-    def app_scores(Pm, Xm, Am, beta, a, kind=None):
+    def app_scores(Pm, Xm, Am, beta, a, kind=None, Qm=0.0):
         kind = kind or best_kind
-        pc = softmax(model_logits(kind, Pm, Xm, Am, beta))
+        pc = softmax(model_logits(kind, Pm, Xm, Am, beta, Qm))
         cv = coverage(Pm, Xm); cv = cv / (cv.sum(1, keepdims=True) + 1e-9)
         return a * pc + (1 - a) * cv
 
@@ -238,7 +264,7 @@ def build(surveys, out):
     Zca = sparsify(ca, SEED + 1)
     # objective: top-3 recall averaged over roles, half on full skill lists and half on student-like 3-5 skill lists
     grid = {(k, b, a): 0.5 * top3_by_role(app_scores(P_tr, Zca, ONES(len(ca)), b, a, k), y[ca])
-                       + 0.5 * top3_by_role(app_scores(P_tr, X[ca], A[ca], b, a, k), y[ca])
+                       + 0.5 * top3_by_role(app_scores(P_tr, X[ca], A[ca], b, a, k, Q[ca]), y[ca])
             for k in ("nb", "lr") for b in (0.0, 0.25, 0.5, 0.75, 1.0) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
     best_kind, beta, alpha = max(grid, key=grid.get)
     print("model choice on calibration:", best_kind, beta, alpha, round(grid[(best_kind, beta, alpha)], 4),
@@ -248,22 +274,22 @@ def build(surveys, out):
         yy = y[te] if yy is None else yy
         return {"model": name, "top1": round(topk(prob, yy, 1), 4), "top3": round(topk(prob, yy, 3), 4),
                 "top3_per_role": round(top3_by_role(prob, yy), 4), "macro_f1": round(float(f1_score(yy, prob.argmax(1), average="macro")), 4)}
-    app_te = app_scores(P_tr, X[te], A[te], beta, alpha)
+    app_te = app_scores(P_tr, X[te], A[te], beta, alpha, Qm=Q[te])
     nb_te = softmax(nb_logits(P_tr, X[te], A[te], logprior), T)
     clf_metrics = [block(f"BrightPath ranking ({'logistic regression' if best_kind == 'lr' else 'Naive Bayes'}, prior kept {beta:.2f}, blend {alpha})", app_te),
                    block("Naive Bayes (calibrated)", nb_te),
-                   block("Logistic regression", lr.predict_proba(imp(X[te], A[te]))),
+                   block("Logistic regression", lr.predict_proba(filled(te))),
                    block("Stack coverage (profile match)", coverage(P_tr, X[te])),
                    block("Most common role", p_major)]
     by_year = {yy: block("BrightPath ranking", app_te[yr[te] == yy], y[te][yr[te] == yy]) for yy in surveys}
     Zte = sparsify(te, SEED)
     sp = lambda Pr: {"top3": round(topk(Pr, y[te], 3), 4), "top3_per_role": round(top3_by_role(Pr, y[te]), 4)}
-    sparse = {"app": sp(app_scores(P_tr, Zte, ONES(len(te)), beta, alpha)), "logreg": sp(lr.predict_proba(imp(Zte, ONES(len(te))))), "model": best_kind,
+    sparse = {"app": sp(app_scores(P_tr, Zte, ONES(len(te)), beta, alpha)), "logreg": sp(lr.predict_proba(Zte)), "model": best_kind,
               "coverage": sp(coverage(P_tr, Zte)), "majority": sp(p_major), "beta": beta, "alpha": alpha}
     calib = {"model": best_kind, "temperature": round(T if best_kind == "nb" else T_lr, 3), "ece_before": round(ece(softmax(nb_logits(P_tr, X[te], A[te], logprior)), y[te]), 4),
              "ece_after": round(ece(nb_te, y[te]), 4)}
     if best_kind == "lr":
-        calib.update(ece_before=round(ece(lr.predict_proba(imp(X[te], A[te])), y[te]), 4), ece_after=round(ece(softmax(lr.decision_function(imp(X[te], A[te])), T_lr), y[te]), 4))
+        calib.update(ece_before=round(ece(lr.predict_proba(filled(te)), y[te]), 4), ece_after=round(ece(softmax(lr.decision_function(filled(te)), T_lr), y[te]), 4))
     print("ranking:", clf_metrics[0], "| sparse:", sparse, "| calib:", calib, "| by year:", by_year)
 
     # ---- 3. next-skill model: within-role co-usage, counting only people asked about both skills
@@ -272,7 +298,7 @@ def build(surveys, out):
     for r in range(R):
         m = (y[fit] == r)
         Xr, Ar = X[fit][m], A[fit][m]
-        order = [j for j in np.argsort(-P[r]) if P[r, j] >= 0.02 and Dn[r, j] >= 15][:K]
+        order = [j for j in np.argsort(-P[r]) if P[r, j] >= 0.02 and (Dn[r, j] >= 15 or (y[fit] == r).sum() >= 15)][:K]
         tops[r] = order
         XA = (Xr * Ar)[:, order]; Ao = Ar[:, order]
         num = XA.T @ XA; den_ = XA.T @ Ao
@@ -362,13 +388,16 @@ def build(surveys, out):
             p = float(P[r, j])
             if p < 0.02:
                 break
-            if Dn[r, j] < 15:
+            if Dn[r, j] < 15 and m.sum() < 15:
                 continue
+            est = bool(Dn[r, j] < 15)   # no one in this role was asked about it: estimated by cross-year imputation
             lift = p / max(supp[j], 1e-9)
             tier = "core" if p >= 0.5 else "common" if p >= 0.25 else "distinctive" if (lift >= 2 and p >= 0.08) else "occasional"
             den_e = A[me][:, j].sum()
             pe = float((X[me][:, j] * A[me][:, j]).sum() / den_e) if den_e >= 30 else None
             row = {"id": keep[j], "p": round(p, 3), "lift": round(float(lift), 2), "tier": tier, "pe": None if pe is None else round(pe, 3)}
+            if est:
+                row["est"] = True
             qs = {q for _, q in qof[keep[j]]}
             if TRENDS_ENABLED and len(yrs_sorted) >= 2 and any(qs == c for c in COMPARABLE) and d_a[j] >= TREND_MIN_N and d_b[j] >= TREND_MIN_N:
                 dlt = float(p_b[j] - p_a[j])
@@ -387,8 +416,7 @@ def build(surveys, out):
     # Naive Bayes as a linear model: logit_r = sum_j x_j*log(p/(1-p)) + sum_j log(1-p) + log prior
     Pc = np.clip(P, 1e-4, 1 - 1e-4)
     if best_kind == "lr":   # refit on train+cal; the app sees full skill lists, so no imputation at inference
-        gshare_f = (X[fit] * A[fit]).sum(0) / np.maximum(A[fit].sum(0), 1)
-        lr_f = LogisticRegression(C=0.2, max_iter=1000).fit(X[fit] * A[fit] + (1 - A[fit]) * gshare_f, y[fit])
+        lr_f = LogisticRegression(C=0.2, max_iter=1000).fit(filled(fit), y[fit])
         classifier = {"kind": "logistic_regression", "skills": keep, "roles": rid, "temperature": T_lr, "alpha": alpha, "beta": beta,
                       "log_prior": [round(float(v), 4) for v in lr_prior], "cov_min_p": 0.1,
                       "intercept": [round(float(v), 4) for v in lr_f.intercept_],
@@ -398,7 +426,7 @@ def build(surveys, out):
                   "log_prior": [round(float(v), 4) for v in logprior], "cov_min_p": 0.1,
                   "intercept": [round(float(np.log(1 - Pc[r]).sum() + logprior[r]), 4) for r in range(R)],
                   "coef": [[round(float(v), 4) for v in np.log(Pc[r] / (1 - Pc[r]))] for r in range(R)]}
-    metrics = {"classifier": clf_metrics, "by_year": by_year, "classifier_sparse_input": sparse, "calibration": calib, "next_skill": next_metrics,
+    metrics = {"classifier": clf_metrics, "by_year": by_year, "classifier_sparse_input": sparse, "calibration": calib, "next_skill": next_metrics, "imputation": imputation,
                "split": {"train": int(len(tr)), "calibration": int(len(ca)), "test": int(len(te))}}
     meta = {"source": "Stack Overflow Developer Survey " + " + ".join(sorted(surveys)), "years": sorted(surveys),
             "license": "ODbL 1.0 (data), DbCL 1.0 (contents)", "source_url": "https://survey.stackoverflow.co/",
