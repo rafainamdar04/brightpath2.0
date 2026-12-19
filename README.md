@@ -22,7 +22,7 @@ Version 1 (our B.Tech capstone team project) and the first revamp used hand-writ
 | Piece | How it is learned |
 |---|---|
 | Role profiles | Share of people in each role who use each tool, plus an early-career view and lift over all developers |
-| Role ranking | Naive Bayes built from the role profiles (it can combine both survey years despite their different questions), temperature-scaled, with part of each role's prior removed and blended with stack coverage. The blend weight is chosen on a calibration split with resumes cut to 3–5 skills, because students list few tools |
+| Role ranking | Naive Bayes on the role profiles or logistic regression with imputed unasked skills, whichever ranks better on a calibration split; temperature-scaled, with part of each role's prior removed and blended with stack coverage. The blend weight is chosen on a calibration split with resumes cut to 3–5 skills, because students list few tools |
 | Next skill | Within-role co-usage ("people in this role who use what you use also use X"), blended with popularity in the role; blend picked on the calibration split |
 | Learning order | Prerequisites mined from co-usage: A comes before B when 85%+ of B's users also use A but not the reverse |
 | Benchmarks | Deciles of stack coverage among early-career people per role |

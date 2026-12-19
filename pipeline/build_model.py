@@ -194,8 +194,25 @@ def build(surveys, out):
     def coverage(Pm, Xm):
         W = Pm * (Pm >= 0.1); return (Xm @ W.T) / (W.sum(1) + 1e-9)
 
-    def app_scores(Pm, Xm, Am, beta, a):
-        pc = softmax(nb_logits(Pm, Xm, Am, (beta) * logprior), T)
+    # Candidate 2: logistic regression on features where a skill the person was not asked about is filled
+    # with its overall share (mean imputation, no role information), so both years can train one model.
+    gshare = (X[tr] * A[tr]).sum(0) / np.maximum(A[tr].sum(0), 1)
+    imp = lambda Xm, Am: Xm * Am + (1 - Am) * gshare
+    lr = LogisticRegression(C=0.2, max_iter=1000).fit(imp(X[tr], A[tr]), y[tr])
+    Lca_lr = lr.decision_function(imp(X[ca], A[ca]))
+    def nll_lr(T_):
+        p = softmax(Lca_lr, T_); return -np.mean(np.log(p[np.arange(len(ca)), y[ca]] + 1e-12))
+    T_lr = float(min(Ts, key=nll_lr))
+    lr_prior = np.log(prior)
+
+    def model_logits(kind, Pm, Xm, Am, beta):
+        if kind == "nb":
+            return nb_logits(Pm, Xm, Am, beta * logprior) / T
+        return (lr.decision_function(imp(Xm, Am)) - (1 - beta) * lr_prior) / T_lr
+
+    def app_scores(Pm, Xm, Am, beta, a, kind=None):
+        kind = kind or best_kind
+        pc = softmax(model_logits(kind, Pm, Xm, Am, beta))
         cv = coverage(Pm, Xm); cv = cv / (cv.sum(1, keepdims=True) + 1e-9)
         return a * pc + (1 - a) * cv
 
@@ -209,12 +226,13 @@ def build(surveys, out):
     ONES = lambda n: np.ones((n, S), np.float32)   # the app treats every unlisted skill as "not used"
 
     Zca = sparsify(ca, SEED + 1)
-    grid = {(b, a): top3_by_role(app_scores(P_tr, Zca, ONES(len(ca)), b, a), y[ca])
-            for b in (0.0, 0.25, 0.5, 0.75, 1.0) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
-    beta, alpha = max(grid, key=grid.get)
-
-    # baselines
-    lr = LogisticRegression(C=0.2, max_iter=800).fit(X[tr], y[tr])
+    # objective: top-3 recall averaged over roles, half on full skill lists and half on student-like 3-5 skill lists
+    grid = {(k, b, a): 0.5 * top3_by_role(app_scores(P_tr, Zca, ONES(len(ca)), b, a, k), y[ca])
+                       + 0.5 * top3_by_role(app_scores(P_tr, X[ca], A[ca], b, a, k), y[ca])
+            for k in ("nb", "lr") for b in (0.0, 0.25, 0.5, 0.75, 1.0) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
+    best_kind, beta, alpha = max(grid, key=grid.get)
+    print("model choice on calibration:", best_kind, beta, alpha, round(grid[(best_kind, beta, alpha)], 4),
+          "| best nb", round(max(v for k, v in grid.items() if k[0] == "nb"), 4), "| best lr", round(max(v for k, v in grid.items() if k[0] == "lr"), 4))
     p_major = np.tile(prior, (len(te), 1))
     def block(name, prob, yy=None):
         yy = y[te] if yy is None else yy
@@ -222,18 +240,20 @@ def build(surveys, out):
                 "top3_per_role": round(top3_by_role(prob, yy), 4), "macro_f1": round(float(f1_score(yy, prob.argmax(1), average="macro")), 4)}
     app_te = app_scores(P_tr, X[te], A[te], beta, alpha)
     nb_te = softmax(nb_logits(P_tr, X[te], A[te], logprior), T)
-    clf_metrics = [block(f"BrightPath ranking (prior kept {beta:.2f}, blend {alpha})", app_te),
+    clf_metrics = [block(f"BrightPath ranking ({'logistic regression' if best_kind == 'lr' else 'Naive Bayes'}, prior kept {beta:.2f}, blend {alpha})", app_te),
                    block("Naive Bayes (calibrated)", nb_te),
-                   block("Logistic regression", lr.predict_proba(X[te])),
+                   block("Logistic regression", lr.predict_proba(imp(X[te], A[te]))),
                    block("Stack coverage (profile match)", coverage(P_tr, X[te])),
                    block("Most common role", p_major)]
     by_year = {yy: block("BrightPath ranking", app_te[yr[te] == yy], y[te][yr[te] == yy]) for yy in surveys}
     Zte = sparsify(te, SEED)
     sp = lambda Pr: {"top3": round(topk(Pr, y[te], 3), 4), "top3_per_role": round(top3_by_role(Pr, y[te]), 4)}
-    sparse = {"app": sp(app_scores(P_tr, Zte, ONES(len(te)), beta, alpha)), "logreg": sp(lr.predict_proba(Zte)),
+    sparse = {"app": sp(app_scores(P_tr, Zte, ONES(len(te)), beta, alpha)), "logreg": sp(lr.predict_proba(imp(Zte, ONES(len(te))))), "model": best_kind,
               "coverage": sp(coverage(P_tr, Zte)), "majority": sp(p_major), "beta": beta, "alpha": alpha}
-    calib = {"temperature": round(T, 3), "ece_before": round(ece(softmax(nb_logits(P_tr, X[te], A[te], logprior)), y[te]), 4),
+    calib = {"model": best_kind, "temperature": round(T if best_kind == "nb" else T_lr, 3), "ece_before": round(ece(softmax(nb_logits(P_tr, X[te], A[te], logprior)), y[te]), 4),
              "ece_after": round(ece(nb_te, y[te]), 4)}
+    if best_kind == "lr":
+        calib.update(ece_before=round(ece(lr.predict_proba(imp(X[te], A[te])), y[te]), 4), ece_after=round(ece(softmax(lr.decision_function(imp(X[te], A[te])), T_lr), y[te]), 4))
     print("ranking:", clf_metrics[0], "| sparse:", sparse, "| calib:", calib, "| by year:", by_year)
 
     # ---- 3. next-skill model: within-role co-usage, counting only people asked about both skills
@@ -351,7 +371,15 @@ def build(surveys, out):
                                    "co": [[None if np.isnan(x) else int(round(x * 100)) for x in row] for row in cooc[r]]}})
     # Naive Bayes as a linear model: logit_r = sum_j x_j*log(p/(1-p)) + sum_j log(1-p) + log prior
     Pc = np.clip(P, 1e-4, 1 - 1e-4)
-    classifier = {"kind": "naive_bayes", "skills": keep, "roles": rid, "temperature": T, "alpha": alpha, "beta": beta,
+    if best_kind == "lr":   # refit on train+cal; the app sees full skill lists, so no imputation at inference
+        gshare_f = (X[fit] * A[fit]).sum(0) / np.maximum(A[fit].sum(0), 1)
+        lr_f = LogisticRegression(C=0.2, max_iter=1000).fit(X[fit] * A[fit] + (1 - A[fit]) * gshare_f, y[fit])
+        classifier = {"kind": "logistic_regression", "skills": keep, "roles": rid, "temperature": T_lr, "alpha": alpha, "beta": beta,
+                      "log_prior": [round(float(v), 4) for v in lr_prior], "cov_min_p": 0.1,
+                      "intercept": [round(float(v), 4) for v in lr_f.intercept_],
+                      "coef": [[round(float(v), 4) for v in row] for row in lr_f.coef_]}
+    else:
+        classifier = {"kind": "naive_bayes", "skills": keep, "roles": rid, "temperature": T, "alpha": alpha, "beta": beta,
                   "log_prior": [round(float(v), 4) for v in logprior], "cov_min_p": 0.1,
                   "intercept": [round(float(np.log(1 - Pc[r]).sum() + logprior[r]), 4) for r in range(R)],
                   "coef": [[round(float(v), 4) for v in np.log(Pc[r] / (1 - Pc[r]))] for r in range(R)]}
