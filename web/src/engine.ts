@@ -9,6 +9,7 @@ export type Classifier = { skills: string[]; roles: string[]; temperature: numbe
 export type Bench = Record<string, { n: number; early: boolean; deciles: number[] }>;
 export type Metrics = any;
 export type Meta = { source: string; license: string; source_url: string; rows_raw: number; people: number; early_career: number; early_max_years: number; skills: number; roles: number; dropped_roles: string[]; generated_at: string; synthetic: boolean };
+export const NOT_GOAL = new Set<string>();
 export type Model = {
   skills: Skill[]; roles: Role[]; clf: Classifier; prereqs: Record<string, { id: string; p: number }[]>; bench: Bench; metrics: Metrics; meta: Meta;
   byId: Record<string, Skill>; roleById: Record<string, Role>; profMap: Record<string, Record<string, ProfileRow>>;
@@ -88,7 +89,7 @@ export function rank(model: Model, have: Set<string>): Match[] {
   return model.clf.roles.map((rid, i) => {
     const role = model.roleById[rid];
     const shared = role.profile.filter(p => have.has(p.id) && p.p >= 0.1).sort((x, y) => y.p * Math.log(1 + y.lift) - x.p * Math.log(1 + x.lift));
-    const missingCore = role.profile.filter(p => !have.has(p.id) && (p.tier === 'core' || p.tier === 'common'));
+    const missingCore = role.profile.filter(p => !have.has(p.id) && !NOT_GOAL.has(p.id) && (p.tier === 'core' || p.tier === 'common'));
     return { role, prob: pr[i], cov: covs[i], score: a * pr[i] + (1 - a) * covs[i] / cs, pct: percentile(model, rid, covs[i]), shared, missingCore };
   }).sort((x, y) => y.score - x.score);
 }
@@ -110,7 +111,7 @@ export function gaps(model: Model, roleId: string, have: Set<string>, limit = 12
   const base = coverage(model, roleId, have);
   const out: Gap[] = [];
   cols.forEach((c, j) => {
-    if (have.has(c)) return;
+    if (have.has(c) || NOT_GOAL.has(c)) return;
     const pr = model.profMap[roleId][c]?.p ?? 0;
     let cond = pr;
     const vals = rows.map(i => role.next.co[i][j]).filter((v): v is number => v !== null);

@@ -20,7 +20,7 @@ export function Method({ model }: { model: Model }) {
         <h2>Pipeline</h2>
         <ol className="pipe">
           <li><b>Profiles</b><span>For each role, the share of people who use each skill, the same for early-career people, and the lift over all developers. Tiers come from those shares: core 50%+, common 25–50%, distinctive at 2x the average.</span></li>
-          <li><b>Role model</b><span>Multinomial logistic regression from skills to role, regularisation chosen on a calibration split, then temperature-scaled so its probabilities mean what they say.</span></li>
+          <li><b>Role model</b><span>Multinomial logistic regression from skills to role. Classes are weighted so small roles count as much as full-stack, which is 40% of respondents; without that, the model mostly echoes how common each job is. Regularisation is chosen on a calibration split by macro F1, then the model is temperature-scaled.</span></li>
           <li><b>Ranking</b><span>The app ranks roles by a blend of that probability and your stack match. The blend weight (a = {sp.blend_alpha}) was picked on the calibration split with resumes cut to 3–5 skills, because students list few tools.</span></li>
           <li><b>Next skill</b><span>Within each role, how often people who use your skills also use each other skill, blended with how common it is in the role (blend {ns.blend}, chosen on the calibration split).</span></li>
           <li><b>Order</b><span>Prerequisites are mined from co-usage: A comes before B when at least 85% of B's users also use A, but not the other way round. Example: {firstPrereq(model)}.</span></li>
@@ -32,8 +32,8 @@ export function Method({ model }: { model: Model }) {
         <h2>How well it works</h2>
         <p className="small muted">Held-out test set of {m.split.test.toLocaleString()} people (train {m.split.train.toLocaleString()}, calibration {m.split.calibration.toLocaleString()}).</p>
         <div className="tablewrap"><table>
-          <thead><tr><th>Role prediction, full skill lists</th><th className="num">Top-1</th><th className="num">Top-3</th><th className="num">Macro F1</th></tr></thead>
-          <tbody>{m.classifier.map((r: any) => <tr key={r.model}><td>{r.model}</td><td className="num">{pct(r.top1)}</td><td className="num">{pct(r.top3)}</td><td className="num">{r.macro_f1.toFixed(3)}</td></tr>)}</tbody>
+          <thead><tr><th>Role prediction, full skill lists</th><th className="num">Top-1</th><th className="num">Top-3</th><th className="num">Macro F1</th><th className="num">Balanced acc.</th></tr></thead>
+          <tbody>{m.classifier.map((r: any) => <tr key={r.model}><td>{r.model}</td><td className="num">{pct(r.top1)}</td><td className="num">{pct(r.top3)}</td><td className="num">{r.macro_f1.toFixed(3)}</td><td className="num">{r.balanced_acc !== undefined ? pct(r.balanced_acc) : '—'}</td></tr>)}</tbody>
         </table></div>
         <div className="tablewrap mt"><table>
           <thead><tr><th>Student-like input (3–5 skills)</th><th className="num">Top-3</th></tr></thead>
@@ -61,7 +61,8 @@ export function Method({ model }: { model: Model }) {
           <li>The survey asks about tools, not concepts. Statistics, algorithms, testing practice or Excel and BI tools are not measured, so they are not scored.</li>
           <li>Using a tool is not the same as an employer requiring it. Job postings are shown separately for that reason.</li>
           <li>The model predicts which role people with your stack hold. It cannot predict whether you will be hired.</li>
-          <li>Many roles overlap (back-end and full-stack especially), which caps top-1 accuracy. Top-3 is the fairer measure.</li>
+          <li>Many roles overlap (back-end and full-stack especially), which caps accuracy. Because full-stack is 40% of respondents, plain accuracy rewards guessing it; macro F1 and balanced accuracy treat every role equally.</li>
+          <li>Package managers and trackers (pip, npm, Jira and similar) count as signals but are not shown as learning goals.</li>
         </ul>
       </section>
       <p className="attrib">Data: Stack Overflow Annual Developer Survey, licensed under the Open Database License (ODbL) 1.0; contents under the Database Contents License (DbCL) 1.0. Model built {new Date(meta.generated_at).toLocaleString()}. Learning links are suggestions and do not affect any ranking.</p>

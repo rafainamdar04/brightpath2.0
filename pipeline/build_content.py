@@ -55,7 +55,8 @@ def main(out):
         for p in c["projects"]:
             sk = sorted({m[s] for s in p["skills"] if s in m})
             projects.setdefault(role, []).append({"title": p["title"], "brief": p["brief"], "skills": sk})
-    json.dump({"docs": docs, "certs": certs, "projects": projects}, open(out, "w"), separators=(",", ":"))
+    from crosswalk import NOT_A_GOAL
+    json.dump({"docs": docs, "certs": certs, "projects": projects, "not_goal": sorted(NOT_A_GOAL)}, open(out, "w"), separators=(",", ":"))
     print(f"docs {len(docs)}, certs {len(certs)}, project roles {len(projects)}; careers not mapped: {unknown}")
 
 if __name__ == "__main__":

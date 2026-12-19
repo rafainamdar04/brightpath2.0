@@ -1,4 +1,6 @@
 import content from '../content/content.json';
+import { NOT_GOAL } from '../engine';
+(content as any).not_goal?.forEach((x: string) => NOT_GOAL.add(x));
 export type Link = { title: string; url: string; kind: string };
 const C = content as { docs: Record<string, { title: string; url: string }>; certs: Record<string, { name: string; issuer: string }[]>; projects: Record<string, { title: string; brief: string; skills: string[] }[]> };
 

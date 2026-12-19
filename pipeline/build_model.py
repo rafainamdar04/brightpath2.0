@@ -131,16 +131,18 @@ def build(path, out, year):
         P[r] = Xf[yf == r].mean(0)
 
     # ---- 2. classifier
+    # Class-balanced weights: a recommender should say which role your stack resembles,
+    # not echo that most respondents are full-stack. Unweighted is kept as a comparison row.
     best = None
     for C in (0.05, 0.2, 1.0):
-        clf = LogisticRegression(C=C, max_iter=600)
+        clf = LogisticRegression(C=C, max_iter=800, class_weight="balanced")
         clf.fit(X[tr], y[tr])
-        pr = clf.predict_proba(X[ca])
-        ll = -np.mean(np.log(pr[np.arange(len(ca)), y[ca]] + 1e-12))
-        print(f"  C={C}: calibration log-loss {ll:.4f}")
-        if best is None or ll < best[0]:
-            best = (ll, C, clf)
+        f1c = f1_score(y[ca], clf.predict(X[ca]), average="macro")
+        print(f"  C={C}: calibration macro-F1 {f1c:.4f}")
+        if best is None or f1c > best[0]:
+            best = (f1c, C, clf)
     _, C, clf = best
+    clf_unw = LogisticRegression(C=C, max_iter=800).fit(X[tr], y[tr])
     # temperature scaling on the calibration split
     logits_ca = clf.decision_function(X[ca])
     Ts = np.linspace(0.5, 3.0, 51)
@@ -179,7 +181,12 @@ def build(path, out, year):
     def block(name, prob):
         return {"model": name, "top1": round(topk(prob, y[te], 1), 4), "top3": round(topk(prob, y[te], 3), 4),
                 "macro_f1": round(float(f1_score(y[te], prob.argmax(1), average="macro")), 4)}
-    clf_metrics = [block("Logistic regression (BrightPath)", p_cal), block("Naive Bayes", p_nb),
+    from sklearn.metrics import balanced_accuracy_score
+    def block(name, prob):
+        return {"model": name, "top1": round(topk(prob, y[te], 1), 4), "top3": round(topk(prob, y[te], 3), 4),
+                "macro_f1": round(float(f1_score(y[te], prob.argmax(1), average="macro")), 4),
+                "balanced_acc": round(float(balanced_accuracy_score(y[te], prob.argmax(1))), 4)}
+    clf_metrics = [block("Logistic regression, class-balanced (BrightPath)", p_cal), block("Logistic regression, unweighted", clf_unw.predict_proba(X[te])), block("Naive Bayes", p_nb),
                    block("Stack coverage (profile match)", p_cov), block("Most common role", p_major)]
     # students list few skills: re-test with 3-5 random skills per person
     rng = np.random.default_rng(SEED)

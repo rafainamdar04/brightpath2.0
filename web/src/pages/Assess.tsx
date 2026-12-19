@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { extractSkills, Model } from '../engine';
+import { extractSkills, Model, NOT_GOAL } from '../engine';
 import { actions, go, useStore } from '../lib/store';
 import { fileToText } from '../lib/parse';
 import { Icon } from '../ui';
@@ -79,7 +79,7 @@ export function Review({ model }: { model: Model }) {
       const cols = r.next.cols; const pos: Record<string, number> = {}; cols.forEach((c, i) => (pos[c] = i));
       const rows = st.skills.filter(s => s in pos).map(s => pos[s]); if (!rows.length) continue;
       cols.forEach((c, j) => {
-        if (have.has(c)) return;
+        if (have.has(c) || NOT_GOAL.has(c)) return;
         const v = rows.map(i => r.next.co[i][j]).filter((x): x is number => x !== null);
         if (v.length) score[c] = Math.max(score[c] || 0, v.reduce((a, b) => a + b, 0) / v.length);
       });

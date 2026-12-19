@@ -19,7 +19,7 @@ def test_pipeline_runs_on_synthetic_data():
         assert len(clf["coef"]) == len(clf["roles"]) == len(roles)
         assert len(clf["coef"][0]) == len(clf["skills"])
         top = {r["model"]: r for r in m["classifier"]}
-        assert top["Logistic regression (BrightPath)"]["top3"] > top["Most common role"]["top3"]
+        assert top["Logistic regression, class-balanced (BrightPath)"]["top3"] > top["Most common role"]["top3"]
         for r in roles:
             assert all(0 <= p["p"] <= 1 for p in r["profile"])
             assert len(r["next"]["co"]) == len(r["next"]["cols"])

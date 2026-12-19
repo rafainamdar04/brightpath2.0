@@ -172,3 +172,8 @@ def skill_for(question: str, label: str):
         "aliases": [] if "skip" in flags else al,
         "exact": [] if "skip" in flags else exact,
     }
+
+# Tools people pick up along the way (package managers, trackers, IDE solution files). They stay in the
+# model as signals, but the app does not list them as learning goals.
+NOT_A_GOAL = {"pip", "npm", "yarn", "pnpm", "nuget", "homebrew", "chocolatey", "composer", "apt", "pacman",
+              "visual-studio-solution", "msbuild", "jira", "confluence", "notion", "miro", "azure-devops", "ipython"}
