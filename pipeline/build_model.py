@@ -7,9 +7,9 @@ Everything the app recommends is learned from survey answers (ODbL 1.0):
   3. next-skill model   within-role co-usage blended with role popularity (blend tuned on the calibration split)
   4. prerequisites      asymmetric implications mined from co-usage
   5. benchmarks         where early-career people in each role sit on stack coverage
-Combining years: the two surveys asked about partly different tools, and many people skip whole questions. Every
-estimate only counts people who were actually asked (and answered) the question a skill belongs to, so a 2026
-respondent is never treated as "not using pandas" just because 2026 did not ask about pandas.
+Combining years: the two surveys asked about partly different tools. Every estimate only counts people whose survey
+year asked about that tool, so a 2026 respondent is never treated as "not using pandas" just because 2026 did not
+ask about pandas. Within a year, a blank multi-select counts as "none of these".
 
 usage: python build_model.py <out_dir> --survey 2024=<csv> --survey 2026=<csv>
 """
@@ -87,10 +87,13 @@ def build(surveys, out):
             r = row._asdict()
             sk, answered = set(), set()
             for q in qcols_by_year[year]:
+                # A skill counts as "asked" for everyone in a year whose survey offered it. Leaving an optional
+                # multi-select blank mostly means "none of these" (only embedded developers answer the embedded
+                # question), so treating blanks as unknown would inflate tools like Raspberry Pi for every role.
+                answered.add((year, q))
                 v = r[q]
                 if not v or v == "NA":
                     continue
-                answered.add((year, q))
                 for lab in v.split(";"):
                     rec = skill_for(q, lab)
                     if rec is None:
