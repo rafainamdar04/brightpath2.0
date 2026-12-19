@@ -1,5 +1,5 @@
 """Pulls recent tech postings from free, keyless job APIs and tags each with BrightPath skills and roles.
-Runs daily in GitHub Actions. Sources: Remotive (remote jobs; link back required), Arbeitnow, The Muse.
+Runs daily in GitHub Actions. Sources: Remotive (remote jobs; link back required) and Arbeitnow. (The Muse's public API returned 404 in Dec 2026, so it is off.)
 usage: python jobs.py <model_dir> <out_json>"""
 import html, json, math, re, sys, time, urllib.request
 
@@ -101,7 +101,7 @@ def tag(jobs, model_dir):
 
 def main(model_dir, out):
     jobs, sources = [], []
-    for name, url, fn in [("Remotive", "https://remotive.com", remotive), ("Arbeitnow", "https://www.arbeitnow.com", arbeitnow), ("The Muse", "https://www.themuse.com", muse)]:
+    for name, url, fn in [("Remotive", "https://remotive.com", remotive), ("Arbeitnow", "https://www.arbeitnow.com", arbeitnow)]:
         try:
             got = list(fn()); jobs += got; sources.append({"name": name, "url": url, "count": len(got)}); print(name, len(got))
         except Exception as e:  # one source failing should not empty the feed

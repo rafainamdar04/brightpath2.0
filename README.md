@@ -33,7 +33,7 @@ Evaluation (held-out 20%): top-1 / top-3 role accuracy and macro F1 against Naiv
 
 [Stack Overflow Annual Developer Survey 2024](https://survey.stackoverflow.co/), from Stack Overflow's [official archive](https://github.com/StackExchange/Survey). Licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/); contents under the [Database Contents License 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). The derived model files in `web/public/model/` are shared under the same terms.
 
-Job postings: [Remotive](https://remotive.com), [Arbeitnow](https://www.arbeitnow.com) and [The Muse](https://www.themuse.com) public APIs. Each posting links back to its source.
+Job postings: [Remotive](https://remotive.com) and [Arbeitnow](https://www.arbeitnow.com) public APIs, refreshed daily. Most postings are remote or in Europe, so the Jobs page also links to LinkedIn, Indeed and Naukri searches for your role and city. Each posting links back to its source.
 
 ## Architecture
 
