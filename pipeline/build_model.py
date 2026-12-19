@@ -35,7 +35,10 @@ MIN_SKILL_SHARE, MIN_SKILL_COUNT = 0.003, 30
 MIN_ROLE_N = 100
 MIN_SKILLS_PER_PERSON = 2
 EARLY_MAX_YEARS = 3
-TREND_MIN_N, TREND_MIN_DELTA, TREND_MIN_Z = 100, 0.05, 3.0   # arrows only for clear, well-sampled shifts
+TREND_MIN_N, TREND_MIN_DELTA, TREND_MIN_Z = 100, 0.05, 3.0
+# Off: 2026 reworded its answer lists (shells split out, role labels widened), so year-to-year
+# differences mostly measured the questionnaire, not the field. Kept for a future like-for-like year.
+TRENDS_ENABLED = False
 # Trends only where both years asked the same kind of question with the same answer list. Tools like Docker, Make or
 # Jupyter moved to differently worded questions in 2026, so a change there says more about the survey than the job.
 COMPARABLE = [{"LanguageHaveWorkedWith", "LanguagesHaveWorkedWith"}, {"DatabaseHaveWorkedWith", "DatabasesHaveWorkedWith"},
@@ -367,7 +370,7 @@ def build(surveys, out):
             pe = float((X[me][:, j] * A[me][:, j]).sum() / den_e) if den_e >= 30 else None
             row = {"id": keep[j], "p": round(p, 3), "lift": round(float(lift), 2), "tier": tier, "pe": None if pe is None else round(pe, 3)}
             qs = {q for _, q in qof[keep[j]]}
-            if len(yrs_sorted) >= 2 and any(qs == c for c in COMPARABLE) and d_a[j] >= TREND_MIN_N and d_b[j] >= TREND_MIN_N:
+            if TRENDS_ENABLED and len(yrs_sorted) >= 2 and any(qs == c for c in COMPARABLE) and d_a[j] >= TREND_MIN_N and d_b[j] >= TREND_MIN_N:
                 dlt = float(p_b[j] - p_a[j])
                 pa, pb, na, nb = float(p_a[j]), float(p_b[j]), float(d_a[j]), float(d_b[j])
                 pool = (pa * na + pb * nb) / (na + nb)
