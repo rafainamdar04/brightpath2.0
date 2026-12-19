@@ -20,8 +20,8 @@ export function Method({ model }: { model: Model }) {
         <h2>Pipeline</h2>
         <ol className="pipe">
           <li><b>Profiles</b><span>For each role, the share of people who use each skill, the same for early-career people, and the lift over all developers. Tiers come from those shares: core 50%+, common 25–50%, distinctive at 2x the average.</span></li>
-          <li><b>Role model</b><span>Multinomial logistic regression from skills to role. Classes are weighted so small roles count as much as full-stack, which is 40% of respondents; without that, the model mostly echoes how common each job is. Regularisation is chosen on a calibration split by macro F1, then the model is temperature-scaled.</span></li>
-          <li><b>Ranking</b><span>The app ranks roles by a blend of that probability and your stack match. The blend weight (a = {sp.blend_alpha}) was picked on the calibration split with resumes cut to 3–5 skills, because students list few tools.</span></li>
+          <li><b>Role model</b><span>Multinomial logistic regression from skills to role, regularisation chosen on a calibration split, then temperature-scaled.</span></li>
+          <li><b>Ranking</b><span>Full-stack developers are 40% of respondents, so a plain model mostly answers “full-stack”. The app removes {Math.round((1 - sp.beta) * 100)}% of each role's head start (its prior) and blends the result with your stack match (weight {sp.alpha}). Both settings were picked on the calibration split, with resumes cut to 3–5 skills, to maximise top-3 recall averaged over roles, so every role counts the same.</span></li>
           <li><b>Next skill</b><span>Within each role, how often people who use your skills also use each other skill, blended with how common it is in the role (blend {ns.blend}, chosen on the calibration split).</span></li>
           <li><b>Order</b><span>Prerequisites are mined from co-usage: A comes before B when at least 85% of B's users also use A, but not the other way round. Example: {firstPrereq(model)}.</span></li>
           <li><b>Benchmarks</b><span>Your stack match is compared with the spread of matches among early-career people in the same role.</span></li>
@@ -32,16 +32,14 @@ export function Method({ model }: { model: Model }) {
         <h2>How well it works</h2>
         <p className="small muted">Held-out test set of {m.split.test.toLocaleString()} people (train {m.split.train.toLocaleString()}, calibration {m.split.calibration.toLocaleString()}).</p>
         <div className="tablewrap"><table>
-          <thead><tr><th>Role prediction, full skill lists</th><th className="num">Top-1</th><th className="num">Top-3</th><th className="num">Macro F1</th><th className="num">Balanced acc.</th></tr></thead>
-          <tbody>{m.classifier.map((r: any) => <tr key={r.model}><td>{r.model}</td><td className="num">{pct(r.top1)}</td><td className="num">{pct(r.top3)}</td><td className="num">{r.macro_f1.toFixed(3)}</td><td className="num">{r.balanced_acc !== undefined ? pct(r.balanced_acc) : '—'}</td></tr>)}</tbody>
+          <thead><tr><th>Role prediction, full skill lists</th><th className="num">Top-1</th><th className="num">Top-3</th><th className="num">Top-3, every role equal</th><th className="num">Macro F1</th></tr></thead>
+          <tbody>{m.classifier.map((r: any) => <tr key={r.model}><td>{r.model}</td><td className="num">{pct(r.top1)}</td><td className="num">{pct(r.top3)}</td><td className="num">{r.top3_per_role !== undefined ? pct(r.top3_per_role) : '—'}</td><td className="num">{r.macro_f1.toFixed(3)}</td></tr>)}</tbody>
         </table></div>
         <div className="tablewrap mt"><table>
-          <thead><tr><th>Student-like input (3–5 skills)</th><th className="num">Top-3</th></tr></thead>
+          <thead><tr><th>Student-like input (3–5 skills)</th><th className="num">Top-3</th><th className="num">Top-3, every role equal</th></tr></thead>
           <tbody>
-            <tr><td>Blend used in the app</td><td className="num">{pct(sp.blend_top3)}</td></tr>
-            <tr><td>Logistic regression alone</td><td className="num">{pct(sp.logreg_top3)}</td></tr>
-            <tr><td>Stack match alone</td><td className="num">{pct(sp.coverage_top3)}</td></tr>
-            <tr><td>Most common role (baseline)</td><td className="num">{pct(sp.majority_top3)}</td></tr>
+            {[['BrightPath ranking', sp.app], ['Logistic regression alone', sp.logreg], ['Stack match alone', sp.coverage], ['Most common role (baseline)', sp.majority]].map(([n, v]: any) => v && (
+              <tr key={n}><td>{n}</td><td className="num">{pct(v.top3)}</td><td className="num">{pct(v.top3_per_role)}</td></tr>))}
           </tbody>
         </table></div>
         <div className="tablewrap mt"><table>

@@ -5,7 +5,7 @@ export type Role = {
   id: string; title: string; family: string; survey_label: string; n: number; n_early: number; share: number;
   profile: ProfileRow[]; next: { cols: string[]; co: (number | null)[][] };
 };
-export type Classifier = { skills: string[]; roles: string[]; temperature: number; alpha: number; cov_min_p: number; intercept: number[]; coef: number[][] };
+export type Classifier = { skills: string[]; roles: string[]; temperature: number; alpha: number; beta?: number; log_prior?: number[]; cov_min_p: number; intercept: number[]; coef: number[][] };
 export type Bench = Record<string, { n: number; early: boolean; deciles: number[] }>;
 export type Metrics = any;
 export type Meta = { source: string; license: string; source_url: string; rows_raw: number; people: number; early_career: number; early_max_years: number; skills: number; roles: number; dropped_roles: string[]; generated_at: string; synthetic: boolean };
@@ -65,8 +65,9 @@ export function extractSkills(model: Model, text: string): Found[] {
 export function vec(model: Model, have: Set<string>) { return model.clf.skills.map(s => (have.has(s) ? 1 : 0)); }
 
 export function probs(model: Model, have: Set<string>): number[] {
-  const x = vec(model, have); const { coef, intercept, temperature } = model.clf;
-  const z = coef.map((w, r) => (intercept[r] + w.reduce((a, wi, i) => a + wi * x[i], 0)) / temperature);
+  const x = vec(model, have); const { coef, intercept, temperature, beta = 1, log_prior } = model.clf;
+  // remove part of the role prior so big roles (full-stack) don't win just by being common
+  const z = coef.map((w, r) => (intercept[r] + w.reduce((a, wi, i) => a + wi * x[i], 0)) / temperature - (1 - beta) * (log_prior ? log_prior[r] : 0));
   const mx = Math.max(...z); const e = z.map(v => Math.exp(v - mx)); const s = e.reduce((a, b) => a + b, 0);
   return e.map(v => v / s);
 }

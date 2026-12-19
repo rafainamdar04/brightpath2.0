@@ -22,7 +22,7 @@ export function Matches({ model }: { model: Model }) {
       <div className="page-head">
         <div>
           <h1>Your career matches</h1>
-          <p className="sub">Ranked from {st.skills.length} skills. <b>Stack match</b> is how much of a role's usual tools you already use. <b>Similar people</b> is the model's estimate of how often someone with exactly your stack works in that role.</p>
+          <p className="sub">Ranked from {st.skills.length} skills. <b>Stack match</b> is how much of a role's usual tools you already use. <b>Role fit</b> is the model's estimate of how strongly your stack points to that role, with the head start that common roles get taken out.</p>
         </div>
         <button className="btn" onClick={() => go('review')}>Edit skills</button>
       </div>
@@ -47,7 +47,7 @@ export function Matches({ model }: { model: Model }) {
             </div>
             <div className="fitcol" style={{ minWidth: 170 }}>
               <Meter value={m.cov} label="Stack match" right={pct(m.cov)} />
-              <span className="small muted num">Similar people: {pct(m.prob)} · n={m.role.n.toLocaleString()}</span>
+              <span className="small muted num">Role fit: {pct(m.prob)} · n={m.role.n.toLocaleString()}</span>
             </div>
             <button className="btn sm" onClick={() => { actions.track(m.role.id); }} disabled={tracked.has(m.role.id)}>{tracked.has(m.role.id) ? 'Tracking' : 'Track'}</button>
           </li>

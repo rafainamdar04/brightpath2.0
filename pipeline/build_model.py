@@ -131,18 +131,18 @@ def build(path, out, year):
         P[r] = Xf[yf == r].mean(0)
 
     # ---- 2. classifier
-    # Class-balanced weights: a recommender should say which role your stack resembles,
-    # not echo that most respondents are full-stack. Unweighted is kept as a comparison row.
+    # One unweighted model. At ranking time its log prior is partly removed (beta), so the app can
+    # say which role your stack resembles instead of echoing that 40% of respondents are full-stack.
     best = None
     for C in (0.05, 0.2, 1.0):
-        clf = LogisticRegression(C=C, max_iter=800, class_weight="balanced")
+        clf = LogisticRegression(C=C, max_iter=800)
         clf.fit(X[tr], y[tr])
-        f1c = f1_score(y[ca], clf.predict(X[ca]), average="macro")
-        print(f"  C={C}: calibration macro-F1 {f1c:.4f}")
-        if best is None or f1c > best[0]:
-            best = (f1c, C, clf)
+        pr = clf.predict_proba(X[ca])
+        ll = -np.mean(np.log(pr[np.arange(len(ca)), y[ca]] + 1e-12))
+        print(f"  C={C}: calibration log-loss {ll:.4f}")
+        if best is None or ll < best[0]:
+            best = (ll, C, clf)
     _, C, clf = best
-    clf_unw = LogisticRegression(C=C, max_iter=800).fit(X[tr], y[tr])
     # temperature scaling on the calibration split
     logits_ca = clf.decision_function(X[ca])
     Ts = np.linspace(0.5, 3.0, 51)
@@ -178,29 +178,17 @@ def build(path, out, year):
         return (Xs @ W.T) / (W.sum(1) + 1e-9)
     p_cov = coverage_scores(X[te])
 
-    def block(name, prob):
-        return {"model": name, "top1": round(topk(prob, y[te], 1), 4), "top3": round(topk(prob, y[te], 3), 4),
-                "macro_f1": round(float(f1_score(y[te], prob.argmax(1), average="macro")), 4)}
     from sklearn.metrics import balanced_accuracy_score
+    def top3_recall_by_role(prob, yy):
+        o = np.argsort(-prob, 1)[:, :3]; hit = np.array([yy[i] in o[i] for i in range(len(yy))])
+        return float(np.mean([hit[yy == r].mean() for r in np.unique(yy)]))
     def block(name, prob):
         return {"model": name, "top1": round(topk(prob, y[te], 1), 4), "top3": round(topk(prob, y[te], 3), 4),
+                "top3_per_role": round(top3_recall_by_role(prob, y[te]), 4),
                 "macro_f1": round(float(f1_score(y[te], prob.argmax(1), average="macro")), 4),
                 "balanced_acc": round(float(balanced_accuracy_score(y[te], prob.argmax(1))), 4)}
-    clf_metrics = [block("Logistic regression, class-balanced (BrightPath)", p_cal), block("Logistic regression, unweighted", clf_unw.predict_proba(X[te])), block("Naive Bayes", p_nb),
-                   block("Stack coverage (profile match)", p_cov), block("Most common role", p_major)]
+    logprior = np.log(prior + 1e-12)
     # students list few skills: re-test with 3-5 random skills per person
-    rng = np.random.default_rng(SEED)
-    Xs = X[te].copy()
-    for i in range(len(Xs)):
-        on = np.flatnonzero(Xs[i])
-        if len(on) > 5:
-            k = rng.integers(3, 6)
-            off = rng.choice(on, len(on) - k, replace=False); Xs[i, off] = 0
-    sparse = {"logreg_top3": round(topk(softmax(clf.decision_function(Xs), T), y[te], 3), 4),
-              "coverage_top3": round(topk(coverage_scores(Xs), y[te], 3), 4),
-              "majority_top3": round(topk(p_major, y[te], 3), 4)}
-    # ---- ranking used by the app: blend of calibrated probability and stack coverage.
-    # The blend weight is chosen on the calibration split with students' short skill lists simulated.
     def sparsify(Xm, seed):
         g = np.random.default_rng(seed); Z = Xm.copy()
         for i in range(len(Z)):
@@ -208,18 +196,24 @@ def build(path, out, year):
             if len(on) > 5:
                 k = g.integers(3, 6); Z[i, g.choice(on, len(on) - k, replace=False)] = 0
         return Z
-    def blend_scores(Xm, a):
-        pc = softmax(clf.decision_function(Xm), T)
+    def app_scores(Xm, beta, a):
+        pc = softmax(clf.decision_function(Xm) / T - (1 - beta) * logprior)
         cv = coverage_scores(Xm); cv = cv / (cv.sum(1, keepdims=True) + 1e-9)
         return a * pc + (1 - a) * cv
+    # ranking used by the app: chosen on the calibration split, with student-like (3-5 skill) inputs,
+    # to maximise top-3 recall averaged over roles (every role counts the same)
     Xca_s = sparsify(X[ca], SEED + 1)
-    blend_cal = {a: topk(blend_scores(Xca_s, a), y[ca], 3) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
-    alpha = max(blend_cal, key=blend_cal.get)
-    sparse["blend_top3"] = round(topk(blend_scores(Xs, alpha), y[te], 3), 4)
-    sparse["blend_alpha"] = alpha
-    clf_metrics.insert(1, block(f"Blend used in app (a={alpha})", blend_scores(X[te], alpha)))
+    grid = {(b, a): top3_recall_by_role(app_scores(Xca_s, b, a), y[ca]) for b in (0.0, 0.25, 0.5, 0.75, 1.0) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
+    beta, alpha = max(grid, key=grid.get)
+    Xs = sparsify(X[te], SEED)
+    sp = lambda P_: {"top3": round(topk(P_, y[te], 3), 4), "top3_per_role": round(top3_recall_by_role(P_, y[te]), 4)}
+    sparse = {"app": sp(app_scores(Xs, beta, alpha)), "logreg": sp(softmax(clf.decision_function(Xs), T)),
+              "coverage": sp(coverage_scores(Xs)), "majority": sp(p_major), "beta": beta, "alpha": alpha}
+    clf_metrics = [block(f"BrightPath ranking (prior removed {1 - beta:.2f}, blend {alpha})", app_scores(X[te], beta, alpha)),
+                   block("Logistic regression", p_cal), block("Naive Bayes", p_nb),
+                   block("Stack coverage (profile match)", p_cov), block("Most common role", p_major)]
     calib = {"temperature": round(T, 3), "ece_before": round(ece(p_raw, y[te]), 4), "ece_after": round(ece(p_cal, y[te]), 4)}
-    print("classifier:", clf_metrics[0], "| sparse:", sparse, "| calib:", calib)
+    print("ranking:", clf_metrics[0], "| sparse:", sparse, "| calib:", calib)
 
     # ---- 3. next-skill model: within-role co-occurrence
     K = 60
@@ -330,7 +324,7 @@ def build(path, out, year):
                           "share": round(nr / N, 4), "profile": prof,
                           "next": {"cols": [keep[j] for j in tops[r]],
                                    "co": [[None if np.isnan(x) else int(round(x * 100)) for x in row] for row in co]}})
-    classifier = {"skills": keep, "roles": rid, "temperature": T, "C": C, "alpha": alpha, "cov_min_p": 0.1,
+    classifier = {"skills": keep, "roles": rid, "temperature": T, "C": C, "alpha": alpha, "beta": beta, "log_prior": [round(float(v), 4) for v in logprior], "cov_min_p": 0.1,
                   "intercept": [round(float(v), 4) for v in clf.intercept_],
                   "coef": [[round(float(v), 4) for v in row] for row in clf.coef_]}
     metrics = {"classifier": clf_metrics, "classifier_sparse_input": sparse, "calibration": calib, "next_skill": next_metrics,
