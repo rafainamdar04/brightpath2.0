@@ -2,7 +2,7 @@
 
 **A data-driven career recommender for tech students.** Upload a resume, check the skills it found, and see which tech roles your stack already points to, what to learn next, and in what order. Every number comes from real survey data, and every model is tested against a baseline on people it never saw.
 
-**Live:** https://rafainamdar04.github.io/brightpath/
+**Live:** https://rafainamdar04.github.io/brightpath2.0/
 
 ## What it does
 
