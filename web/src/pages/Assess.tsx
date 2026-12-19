@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { extractSkills, Model, NOT_GOAL } from '../engine';
+import { extractSkills, Model, NOT_GOAL, rank } from '../engine';
 import { actions, go, useStore } from '../lib/store';
 import { fileToText } from '../lib/parse';
 import { Icon } from '../ui';
@@ -75,7 +75,9 @@ export function Review({ model }: { model: Model }) {
   const suggest = useMemo(() => {
     if (!st.skills.length) return [];
     const score: Record<string, number> = {};
-    for (const r of model.roles) {
+    // only from the roles your current stack points to, so a data resume isn't offered embedded tools
+    const near = new Set(rank(model, have).slice(0, 3).map(m => m.role.id));
+    for (const r of model.roles.filter(x => near.has(x.id))) {
       const cols = r.next.cols; const pos: Record<string, number> = {}; cols.forEach((c, i) => (pos[c] = i));
       const rows = st.skills.filter(s => s in pos).map(s => pos[s]); if (!rows.length) continue;
       cols.forEach((c, j) => {

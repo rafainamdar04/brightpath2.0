@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Model, rank, whatIf } from '../engine';
+import { Model, NOT_GOAL, rank, whatIf } from '../engine';
 import { actions, go, useStore } from '../lib/store';
 import { Empty, Meter, pct } from '../ui';
 
@@ -15,7 +15,7 @@ export function Matches({ model }: { model: Model }) {
 
   if (!st.skills.length) return <div className="page"><h1>Career matches</h1><Empty title="No skills yet"><p>Upload a resume or pick skills first.</p><button className="btn primary" onClick={() => go('')}>Assess my skills</button></Empty></div>;
   const top = ms[0];
-  const candidates = model.skills.filter(s => !have.has(s.id)).sort((a, b) => b.share - a.share).slice(0, 80);
+  const candidates = model.skills.filter(s => !have.has(s.id) && !NOT_GOAL.has(s.id)).sort((a, b) => b.share - a.share).slice(0, 80);
 
   return (
     <div className="page">

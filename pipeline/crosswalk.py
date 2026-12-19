@@ -135,6 +135,7 @@ OVERRIDES = {
     "MSVC": ("MSVC", ["msvc"], ""),
     "Cargo": ("Cargo", ["cargo"], "skip"),
     "Raspberry Pi": ("Raspberry Pi", ["raspberry pi", "raspberrypi"], ""),
+    "Rasberry Pi": ("Raspberry Pi", ["raspberry pi", "raspberrypi"], ""),  # the 2024 survey spells it this way
     "PlatformIO": ("PlatformIO", ["platformio"], ""),
     "Catch2": ("Catch2", ["catch2"], ""),
     "Micronaut": ("Micronaut", ["micronaut"], ""),
