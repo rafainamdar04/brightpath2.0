@@ -39,7 +39,7 @@ Job postings: [Remotive](https://remotive.com) and [Arbeitnow](https://www.arbei
 
 ```
 GitHub Actions                                   GitHub Pages (static)
- Train model (monthly)                            React + TypeScript app
+ Train model (by hand, yearly)                            React + TypeScript app
    survey CSV ─▶ pipeline/build_model.py ─▶ web/public/model/*.json ─▶ runs the model in the browser
  Refresh jobs (daily)                               (resume parsing, ranking, gap plan,
    job APIs ─▶ pipeline/jobs.py ─▶ web/public/jobs/jobs.json   what-if, progress in localStorage)

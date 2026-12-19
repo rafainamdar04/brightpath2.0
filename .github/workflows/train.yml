@@ -2,8 +2,7 @@ name: Train model
 # Downloads the Stack Overflow Developer Survey from its official GitHub archive, trains the model,
 # and commits the model files the web app loads.
 on:
-  workflow_dispatch:
-  schedule: [{ cron: "0 3 1 * *" }]   # monthly
+  workflow_dispatch:   # run by hand when a new survey year is released (yearly)
 permissions: { contents: write }
 concurrency: { group: train, cancel-in-progress: false }
 jobs:
