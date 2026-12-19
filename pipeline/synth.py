@@ -3,6 +3,8 @@ It is NOT real data: role patterns are invented so the code paths can be exercis
 import csv, random, sys, json, os
 sys.path.insert(0, os.path.dirname(__file__))
 from roles import ROLES
+REN26 = {"LanguageHaveWorkedWith": "LanguagesHaveWorkedWith", "DatabaseHaveWorkedWith": "DatabasesHaveWorkedWith", "PlatformHaveWorkedWith": "CloudPlatHaveWorkedWith",
+         "WebframeHaveWorkedWith": "WebFrameworkHaveWorkedWith", "NEWCollabToolsHaveWorkedWith": "DevIDEHaveWorkedWith"}
 
 OPTIONS = {
  "LanguageHaveWorkedWith": "JavaScript;SQL;HTML/CSS;Python;TypeScript;Bash/Shell (all shells);Java;C#;C++;PHP;C;Go;PowerShell;Rust;Kotlin;Dart;Ruby;Swift;R;MATLAB;Scala;Solidity;Assembly;Lua",
@@ -40,22 +42,30 @@ SIG = {
  "designer": "HTML/CSS JavaScript Miro Notion",
 }
 
-def main(out, n=12000, seed=7):
+def main(out, n=12000, seed=7, year="2024"):
     rnd = random.Random(seed)
-    cols = ["ResponseId", "MainBranch", "DevType", "YearsCodePro", "Country"] + list(OPTIONS)
-    allopts = {q: v.split(";") for q, v in OPTIONS.items()}
-    weights = [30, 20, 10, 6, 6, 4, 3, 3, 3, 4, 4, 3, 4, 3, 2, 2, 1, 2, 1, 1, 2, 2]
+    roles = [r for r in ROLES if year in r[3]]
+    qs = {q: v.split(";") for q, v in OPTIONS.items()}
+    if year == "2026":   # 2026 has no MiscTech/ToolsTech/Embedded; tools moved into CloudPlat; adds CodeTest
+        qs = {REN26.get(q, q): v for q, v in qs.items() if q in REN26 or q == "LanguageHaveWorkedWith"}
+        qs["CloudPlatHaveWorkedWith"] = qs["CloudPlatHaveWorkedWith"] + ["Docker / Docker Compose", "Kubernetes", "Terraform", "npm"]
+        qs["CodeTestHaveWorkedWith"] = ["pytest", "Jest", "Playwright", "Selenium", "Postman / Newman", "JUnit"]
+        head = ["ResponseId", "CodeMain", "Role", "WorkExp", "Country"] + list(qs)
+    else:
+        head = ["ResponseId", "MainBranch", "DevType", "YearsCodePro", "Country"] + list(qs)
     with open(out, "w", newline="") as f:
-        w = csv.writer(f); w.writerow(cols)
+        w = csv.writer(f); w.writerow(head)
         for i in range(n):
-            r = rnd.choices(ROLES, weights)[0] if rnd.random() > 0.08 else ("Student", "s", "s", "s")
-            sig = set(SIG.get(r[1], "").split(" "))
-            row = [i + 1, "I am a developer by profession" if rnd.random() > 0.1 else "I code primarily as a hobby", r[0],
-                   rnd.choice(["Less than 1 year", "1", "2", "3", "5", "8", "12", "20"]), rnd.choice(["India", "Germany", "United States of America"])]
-            for q, opts in allopts.items():
+            r = rnd.choice(roles) if rnd.random() > 0.08 else ("x", "x", "x", {year: "Student"})
+            sig = set(SIG.get(r[0], "").split(" ")) | {"pytest", "Playwright"} if r[0] == "qa" else set(SIG.get(r[0], "").split(" "))
+            branch = ("I create code as a primary part of my job" if year == "2026" else "I am a developer by profession") if rnd.random() > 0.1 else "I do not create code"
+            row = [i + 1, branch, r[3][year], rnd.choice(["Less than 1 year", "1", "2", "3", "5", "8", "12", "20"]) if year == "2024" else rnd.choice(["1", "2", "3", "5", "8", "12"]), "India"]
+            for q, opts in qs.items():
+                if year == "2026" and rnd.random() < 0.3:   # 2026: many skip whole questions
+                    row.append("NA"); continue
                 pick = [o for o in opts if (rnd.random() < (0.7 if any(o.startswith(s) or s.startswith(o) for s in sig if s) else 0.08))]
                 row.append(";".join(pick) if pick else "NA")
             w.writerow(row)
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 12000)
+    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 12000, year=sys.argv[3] if len(sys.argv) > 3 else "2024")

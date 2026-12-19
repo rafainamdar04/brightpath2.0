@@ -46,7 +46,7 @@ export function RolePage({ model, roleId }: { model: Model; roleId: string }) {
         <div>
           <span className="small muted">{role.family}</span>
           <h1>{role.title}</h1>
-          <p className="sub">Learned from <b className="num">{role.n.toLocaleString()}</b> people whose job is “{role.survey_label}” ({role.n_early.toLocaleString()} early-career).</p>
+          <p className="sub">Learned from <b className="num">{role.n.toLocaleString()}</b> people{role.n_by_year ? ` (${Object.entries(role.n_by_year).filter(([, v]) => v).map(([y, v]) => `${v.toLocaleString()} in ${y}`).join(', ')})` : ''}, {role.n_early.toLocaleString()} of them early-career. Survey answer: {role.survey_label}.</p>
         </div>
         <div className="cta" style={{ marginTop: 0 }}>
           {tracked ? <button className="btn" onClick={() => actions.untrack(roleId)}>Stop tracking</button> : <button className="btn primary" onClick={() => actions.track(roleId)}>Track this career</button>}
@@ -76,6 +76,7 @@ export function RolePage({ model, roleId }: { model: Model; roleId: string }) {
                 <span className="num muted">{String(i + 1).padStart(2, '0')}</span>
                 <span className="sname">{s.name}</span>
                 <span className="small muted">{g.why}</span>
+                {g.trend !== undefined && <Trend d={g.trend} />}
                 <span className="pts num">+{Math.round(g.gain * 100)} pts</span>
               </summary>
               <div className="skill-body">
@@ -111,7 +112,7 @@ export function RolePage({ model, roleId }: { model: Model; roleId: string }) {
               <div key={t} className="tier"><h3>{label}</h3>
                 <div className="rows">{rows.slice(0, 12).map(p => (
                   <div key={p.id} className="row">
-                    <span className="grow"><span>{model.byId[p.id].name}{have.has(p.id) && <span className="tag st-proven" style={{ marginLeft: 8 }}>you</span>}</span></span>
+                    <span className="grow"><span>{model.byId[p.id].name}{have.has(p.id) && <span className="tag st-proven" style={{ marginLeft: 8 }}>you</span>}{p.trend !== undefined && <Trend d={p.trend} />}</span></span>
                     <span className="mini"><i style={{ width: pct(val(p)) }} /></span>
                     <span className="num w44 small">{pct(val(p))}</span>
                   </div>))}</div>
@@ -132,4 +133,9 @@ export function RolePage({ model, roleId }: { model: Model; roleId: string }) {
       </div>
     </div>
   );
+}
+
+function Trend({ d }: { d: number }) {
+  const up = d > 0;
+  return <span className={'trend ' + (up ? 'up' : 'down')} title={`${up ? 'More' : 'Less'} common in this role in 2026 than in 2024`}>{up ? '▲' : '▼'} {Math.abs(Math.round(d * 100))} pts since 2024</span>;
 }

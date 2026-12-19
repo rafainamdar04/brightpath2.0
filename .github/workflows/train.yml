@@ -17,17 +17,16 @@ jobs:
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/StackExchange/Survey.git /tmp/survey
           cd /tmp/survey
-          git sparse-checkout set packages/archive/2024
-          git lfs pull --include="packages/archive/2024/results.csv"
-          ls -la packages/archive/2024
-          head -c 400 packages/archive/2024/results.csv | head -2 | cut -c1-400
+          git sparse-checkout set packages/archive/2024 packages/archive/2026
+          git lfs pull --include="packages/archive/2024/results.csv,packages/archive/2026/survey_results_public.csv"
+          ls -la packages/archive/2024 packages/archive/2026
       - run: python -m pytest -q pipeline/tests
-      - run: python pipeline/build_model.py /tmp/survey/packages/archive/2024/results.csv web/public/model --year 2024
+      - run: python pipeline/build_model.py web/public/model --survey 2024=/tmp/survey/packages/archive/2024/results.csv --survey 2026=/tmp/survey/packages/archive/2026/survey_results_public.csv
       - run: python pipeline/build_content.py web/src/content/content.json
       - name: Commit model
         run: |
           git config user.name "brightpath-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add web/public/model web/src/content
-          git diff --cached --quiet || git commit -m "Retrain model on Stack Overflow survey 2024"
+          git diff --cached --quiet || git commit -m "Retrain model on Stack Overflow surveys 2024 + 2026"
           git pull --rebase origin main && git push

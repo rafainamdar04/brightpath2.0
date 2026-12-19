@@ -11,18 +11,28 @@ CAREER_TO_ROLE = {  # v2 editorial career -> survey role, for reusing project br
     "dotnet-developer": "desktop-enterprise", "frontend-developer": "frontend", "fullstack-developer": "fullstack",
     "web-designer-developer": "designer", "android-developer": "mobile", "ios-developer": "mobile", "cross-platform-mobile": "mobile",
     "game-developer": "game", "data-analyst": "data-analyst", "bi-developer": "data-analyst", "data-scientist": "data-scientist",
-    "product-analyst": "data-analyst", "data-engineer": "data-engineer", "ml-engineer": "ai-developer", "ai-engineer": "ai-developer",
+    "product-analyst": "data-analyst", "data-engineer": "data-engineer", "ml-engineer": "ml-engineer", "ai-engineer": "ai-developer",
     "nlp-engineer": "ai-developer", "devops-engineer": "devops", "cloud-engineer": "cloud", "sre": "sre", "platform-engineer": "devops",
     "systems-administrator": "sysadmin", "network-engineer": "sysadmin", "security-analyst": "security", "penetration-tester": "security",
     "qa-engineer": "qa", "sdet": "qa", "database-administrator": "dba", "embedded-engineer": "embedded", "product-manager": "product-manager",
-    "ux-designer": "designer", "it-support": "sysadmin", "business-analyst": "data-analyst", "blockchain-developer": "blockchain",
-    "technical-writer": None, "analytics-engineer": "data-engineer", "dba": "dba", "cv-engineer": "ai-developer", "sysadmin": "sysadmin",
+    "ux-designer": "designer", "it-support": "support", "business-analyst": "data-analyst", "blockchain-developer": "blockchain",
+    "technical-writer": None, "analytics-engineer": "data-engineer", "dba": "dba", "cv-engineer": "ml-engineer", "sysadmin": "sysadmin",
     "pentester": "security", "appsec-engineer": "security", "cloud-security": "security", "qa-automation": "qa", "qa-tester": "qa",
-    "technical-pm": "product-manager", "solutions-architect": "cloud", "mlops-engineer": "ai-developer",
+    "technical-pm": "product-manager", "solutions-architect": "solutions-engineer", "mlops-engineer": "ml-engineer",
 }
 
 def main(out):
     vocab = json.load(open(os.path.join(C, "survey_vocab_2024.json")))
+    from crosswalk import skill_for
+    Q26 = {"Languages": "LanguagesHaveWorkedWith", "CodeTest": "CodeTestHaveWorkedWith", "Databases": "DatabasesHaveWorkedWith",
+           "CloudPlat": "CloudPlatHaveWorkedWith", "WebFramework": "WebFrameworkHaveWorkedWith", "DevIDE": "DevIDEHaveWorkedWith",
+           "SecOps": "SecOpsHaveWorkedWith", "AIOrch": "AIOrchHaveWorkedWith", "AIObs": "AIObsHaveWorkedWith"}
+    have = {v["id"] for v in vocab}
+    for q, labs in json.load(open(os.path.join(C, "survey_labels_2026.json"))).items():
+        for lab in labs:
+            r = skill_for(Q26[q], lab)
+            if r and r["id"] not in have:
+                vocab.append(r); have.add(r["id"])
     names = {}
     for r in vocab:
         for a in [r["name"].lower()] + r["aliases"] + [e.lower() for e in r["exact"]]:

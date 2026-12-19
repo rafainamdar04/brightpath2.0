@@ -1,14 +1,14 @@
 // BrightPath engine: runs the trained model in the browser. No server, no LLM.
 export type Skill = { id: string; label: string; name: string; cat: string; aliases: string[]; exact: string[]; share: number; n: number };
-export type ProfileRow = { id: string; p: number; lift: number; tier: 'core' | 'common' | 'distinctive' | 'occasional'; pe: number | null };
+export type ProfileRow = { id: string; p: number; lift: number; tier: 'core' | 'common' | 'distinctive' | 'occasional'; pe: number | null; trend?: number };
 export type Role = {
-  id: string; title: string; family: string; survey_label: string; n: number; n_early: number; share: number;
+  id: string; title: string; family: string; survey_label: string; n: number; n_by_year?: Record<string, number>; n_early: number; share: number;
   profile: ProfileRow[]; next: { cols: string[]; co: (number | null)[][] };
 };
 export type Classifier = { skills: string[]; roles: string[]; temperature: number; alpha: number; beta?: number; log_prior?: number[]; cov_min_p: number; intercept: number[]; coef: number[][] };
 export type Bench = Record<string, { n: number; early: boolean; deciles: number[] }>;
 export type Metrics = any;
-export type Meta = { source: string; license: string; source_url: string; rows_raw: number; people: number; early_career: number; early_max_years: number; skills: number; roles: number; dropped_roles: string[]; generated_at: string; synthetic: boolean };
+export type Meta = { source: string; years?: string[]; people_by_year?: Record<string, number>; license: string; source_url: string; rows_raw: number; people: number; early_career: number; early_max_years: number; skills: number; roles: number; dropped_roles: string[]; generated_at: string; synthetic: boolean };
 export const NOT_GOAL = new Set<string>();
 export type Model = {
   skills: Skill[]; roles: Role[]; clf: Classifier; prereqs: Record<string, { id: string; p: number }[]>; bench: Bench; metrics: Metrics; meta: Meta;
@@ -67,7 +67,7 @@ export function vec(model: Model, have: Set<string>) { return model.clf.skills.m
 export function probs(model: Model, have: Set<string>): number[] {
   const x = vec(model, have); const { coef, intercept, temperature, beta = 1, log_prior } = model.clf;
   // remove part of the role prior so big roles (full-stack) don't win just by being common
-  const z = coef.map((w, r) => (intercept[r] + w.reduce((a, wi, i) => a + wi * x[i], 0)) / temperature - (1 - beta) * (log_prior ? log_prior[r] : 0));
+  const z = coef.map((w, r) => (intercept[r] + w.reduce((a, wi, i) => a + wi * x[i], 0) - (1 - beta) * (log_prior ? log_prior[r] : 0)) / temperature);
   const mx = Math.max(...z); const e = z.map(v => Math.exp(v - mx)); const s = e.reduce((a, b) => a + b, 0);
   return e.map(v => v / s);
 }
@@ -103,7 +103,7 @@ export function percentile(model: Model, roleId: string, cov: number): number | 
 }
 
 // ---------- gap plan
-export type Gap = { id: string; p: number; pe: number | null; lift: number; tier: string; score: number; gain: number; after: string[]; why: string };
+export type Gap = { id: string; p: number; pe: number | null; lift: number; tier: string; score: number; gain: number; after: string[]; why: string; trend?: number };
 export function gaps(model: Model, roleId: string, have: Set<string>, limit = 12): Gap[] {
   const role = model.roleById[roleId];
   const cols = role.next.cols; const pos: Record<string, number> = {}; cols.forEach((c, i) => (pos[c] = i));
@@ -125,7 +125,7 @@ export function gaps(model: Model, roleId: string, have: Set<string>, limit = 12
     const why = vals.length
       ? `${Math.round(cond * 100)}% of people in the role with skills like yours use it`
       : `${Math.round(pr * 100)}% of people in the role use it`;
-    out.push({ id: c, p: pr, pe: prof?.pe ?? null, lift: prof?.lift ?? 1, tier: prof?.tier ?? 'occasional', score, gain, after: pre, why });
+    out.push({ id: c, p: pr, pe: prof?.pe ?? null, lift: prof?.lift ?? 1, tier: prof?.tier ?? 'occasional', score, gain, after: pre, why, trend: prof?.trend });
   });
   out.sort((a, b) => b.score - a.score);
   // keep steps that matter: used by at least 20% of the role (or of people like you)

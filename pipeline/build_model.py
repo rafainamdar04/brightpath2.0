@@ -1,38 +1,45 @@
-"""BrightPath model pipeline.
+"""BrightPath model pipeline (2024 + 2026 Stack Overflow Developer Surveys).
 
-Learns everything the app recommends from the Stack Overflow Developer Survey 2024 (ODbL 1.0):
-  1. role profiles      P(skill | role), lift, early-career profile, learned tiers
-  2. role classifier    multinomial logistic regression, skills -> role, temperature-calibrated
-  3. next-skill model   within-role co-occurrence blended with role popularity (blend chosen on a calibration split)
-  4. prerequisites      asymmetric implications mined from co-usage (A almost always present when B is)
-  5. benchmarks         where early-career people in each role sit on stack coverage (deciles)
-and evaluates each against simple baselines on held-out respondents.
+Everything the app recommends is learned from survey answers (ODbL 1.0):
+  1. role profiles      P(skill | role), early-career view, lift, learned tiers, 2024 -> 2026 trend
+  2. role model         Bernoulli Naive Bayes built from the profiles, temperature-calibrated; the app removes part of
+                        each role's prior and blends in stack coverage (both tuned on a calibration split)
+  3. next-skill model   within-role co-usage blended with role popularity (blend tuned on the calibration split)
+  4. prerequisites      asymmetric implications mined from co-usage
+  5. benchmarks         where early-career people in each role sit on stack coverage
+Combining years: the two surveys asked about partly different tools, and many people skip whole questions. Every
+estimate only counts people who were actually asked (and answered) the question a skill belongs to, so a 2026
+respondent is never treated as "not using pandas" just because 2026 did not ask about pandas.
 
-usage: python build_model.py <results.csv> <out_dir> [--year 2024]
+usage: python build_model.py <out_dir> --survey 2024=<csv> --survey 2026=<csv>
 """
-import argparse, json, math, os, sys, time, warnings
+import argparse, json, os, sys, time, warnings
 warnings.filterwarnings("ignore", category=FutureWarning)
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
-from sklearn.naive_bayes import BernoulliNB
 from sklearn.metrics import f1_score
 
 sys.path.insert(0, os.path.dirname(__file__))
 from crosswalk import QUESTIONS, skill_for
-from roles import ROLES, LABEL_TO_ROLE
+from roles import ROLES, label_map
 
-KEEP_BRANCH = {"I am a developer by profession", "I am not primarily a developer, but I write code sometimes as part of my work/studies"}
-MIN_SKILL_SHARE = 0.003      # a skill must be used by >= 0.3% of the population
-MIN_SKILL_COUNT = 30
+YEARS = {
+    "2024": {"role": "DevType", "exp": "YearsCodePro", "filter": ("MainBranch", {
+        "I am a developer by profession", "I am not primarily a developer, but I write code sometimes as part of my work/studies"})},
+    "2026": {"role": "Role", "exp": "WorkExp", "filter": ("CodeMain", {
+        "I create code as a primary part of my job", "I create code occasionally", "I review/maintain code but rarely create it"})},
+}
+MIN_SKILL_SHARE, MIN_SKILL_COUNT = 0.003, 30
 MIN_ROLE_N = 100
 MIN_SKILLS_PER_PERSON = 2
-EARLY_MAX_YEARS = 3          # "early career" = up to 3 years of professional coding
+EARLY_MAX_YEARS = 3
+TREND_MIN_N, TREND_MIN_DELTA = 40, 0.05
 SEED = 42
 
 
-def years(v):
+def years_num(v):
     if not isinstance(v, str) or v in ("NA", ""):
         return np.nan
     if v.startswith("Less than"):
@@ -45,294 +52,318 @@ def years(v):
         return np.nan
 
 
-def load(path):
+def load_year(year, path):
+    cfg = YEARS[year]
     head = pd.read_csv(path, nrows=0).columns.tolist()
-    need = ["ResponseId", "MainBranch", "DevType", "YearsCodePro"]
-    missing = [c for c in need + ["LanguageHaveWorkedWith"] if c not in head]
-    if missing:
-        raise SystemExit(f"survey file is missing columns {missing}; got {head[:40]}")
     qcols = [q for q in QUESTIONS if q in head]
-    skipped = [q for q in QUESTIONS if q not in head]
-    if skipped:
-        print("warning: questions not in file, skipped:", skipped)
+    need = [cfg["role"], cfg["exp"], cfg["filter"][0]]
+    miss = [c for c in need if c not in head]
+    if miss or not qcols:
+        raise SystemExit(f"{year}: missing columns {miss} / no skill questions; header starts {head[:30]}")
     df = pd.read_csv(path, usecols=need + qcols, dtype=str, keep_default_na=False)
-    return df, qcols
-
-
-def build(path, out, year):
-    t0 = time.time()
-    df, qcols = load(path)
     n_raw = len(df)
-    df = df[df.MainBranch.isin(KEEP_BRANCH) & df.DevType.isin(LABEL_TO_ROLE)].copy()
-    print(f"rows: {n_raw} raw, {len(df)} in scope (working, in a recommended role)")
+    lm = label_map(year)
+    df = df[df[cfg["filter"][0]].isin(cfg["filter"][1]) & df[cfg["role"]].isin(lm)].copy()
+    df["role"] = df[cfg["role"]].map(lm)
+    df["yrs"] = df[cfg["exp"]].map(years_num)
+    df["year"] = year
+    print(f"{year}: {n_raw} raw rows, {len(df)} in scope; questions used: {qcols}")
+    return df, qcols, n_raw
 
-    # ---- vocabulary from the survey's own answers
-    vocab, rows = {}, []
-    for q in qcols:
-        for cell in df[q].values:
-            pass
-    sets = []
-    for _, r in df.iterrows():
-        s = set()
-        for q in qcols:
-            v = r[q]
-            if not v or v == "NA":
-                continue
-            for lab in v.split(";"):
-                rec = skill_for(q, lab)
-                if rec is None:
+
+def build(surveys, out):
+    t0 = time.time()
+    frames, qcols_by_year, raw = [], {}, {}
+    for year, path in surveys.items():
+        df, qcols, n_raw = load_year(year, path)
+        frames.append(df); qcols_by_year[year] = qcols; raw[year] = n_raw
+
+    # ---- vocabulary and per-person skill sets, with which questions each person answered
+    vocab, qof = {}, {}             # skill id -> record; skill id -> set of (year, question)
+    people = []                     # (year, role, yrs, skills set, answered (year,question) set)
+    for df in frames:
+        year = df.year.iloc[0]
+        for row in df.itertuples(index=False):
+            r = row._asdict()
+            sk, answered = set(), set()
+            for q in qcols_by_year[year]:
+                v = r[q]
+                if not v or v == "NA":
                     continue
-                vocab.setdefault(rec["id"], rec)
-                s.add(rec["id"])
-        sets.append(s)
-    df["skills"] = sets
-    df["n_sk"] = df.skills.map(len)
-    df = df[df.n_sk >= MIN_SKILLS_PER_PERSON].copy()
-    df["yrs"] = df.YearsCodePro.map(years)
-    df["role"] = df.DevType.map(lambda l: LABEL_TO_ROLE[l][1])
+                answered.add((year, q))
+                for lab in v.split(";"):
+                    rec = skill_for(q, lab)
+                    if rec is None:
+                        continue
+                    vocab.setdefault(rec["id"], rec)
+                    qof.setdefault(rec["id"], set()).add((year, q))
+                    sk.add(rec["id"])
+            if len(sk) >= MIN_SKILLS_PER_PERSON:
+                people.append((year, r["role"], r["yrs"], sk, answered))
+    # a skill is "asked" of a person if they answered a question (in their year) that offers it
+    def asked(p, k):
+        return bool(qof[k] & p[4])
 
-    counts = {}
-    for s in df.skills:
-        for k in s:
-            counts[k] = counts.get(k, 0) + 1
-    N = len(df)
-    keep = sorted([k for k, c in counts.items() if c >= max(MIN_SKILL_COUNT, MIN_SKILL_SHARE * N)], key=lambda k: -counts[k])
+    # skill counts among people who were asked
+    cnt, den = {}, {}
+    for p in people:
+        for k in vocab:
+            if asked(p, k):
+                den[k] = den.get(k, 0) + 1
+                if k in p[3]:
+                    cnt[k] = cnt.get(k, 0) + 1
+    keep = sorted([k for k in vocab if cnt.get(k, 0) >= MIN_SKILL_COUNT and cnt[k] / den[k] >= MIN_SKILL_SHARE], key=lambda k: -cnt[k] / den[k])
     idx = {k: i for i, k in enumerate(keep)}
-    X = np.zeros((N, len(keep)), dtype=np.float32)
-    for i, s in enumerate(df.skills.values):
-        for k in s:
+    role_n = {}
+    for p in people:
+        role_n[p[1]] = role_n.get(p[1], 0) + 1
+    roles = [r for r in ROLES if role_n.get(r[0], 0) >= MIN_ROLE_N]
+    dropped = [r[1] for r in ROLES if r not in roles]
+    rid = [r[0] for r in roles]
+    people = [p for p in people if p[1] in rid]
+    N, S, R = len(people), len(keep), len(rid)
+    X = np.zeros((N, S), np.float32); A = np.zeros((N, S), np.float32)
+    # map (year, question) -> skill columns, to fill availability fast
+    cols_by_q = {}
+    for k in keep:
+        for yq in qof[k]:
+            cols_by_q.setdefault(yq, []).append(idx[k])
+    for i, p in enumerate(people):
+        for yq in p[4]:
+            A[i, cols_by_q.get(yq, [])] = 1
+        for k in p[3]:
             j = idx.get(k)
             if j is not None:
                 X[i, j] = 1
+    y = np.array([rid.index(p[1]) for p in people])
+    yr = np.array([p[0] for p in people])
+    early = np.array([(p[2] == p[2]) and p[2] <= EARLY_MAX_YEARS for p in people])
+    print(f"people {N} ({ {yy: int((yr == yy).sum()) for yy in surveys} }); skills {S}; roles {R}; dropped {dropped}; early {int(early.sum())}")
 
-    role_n = df.role.value_counts()
-    roles = [r for r in ROLES if role_n.get(r[1], 0) >= MIN_ROLE_N]
-    dropped_roles = [r[2] for r in ROLES if r not in roles]
-    rid = [r[1] for r in roles]
-    m = df.role.isin(rid).values
-    df, X = df[m].copy(), X[m]
-    N = len(df)
-    y = np.array([rid.index(r) for r in df.role.values])
-    early = (df.yrs <= EARLY_MAX_YEARS).values
-    print(f"people: {N}; skills: {len(keep)}; roles: {len(rid)} (dropped for small n: {dropped_roles}); early-career: {early.sum()}")
-
-    base = X.mean(0)
-
-    # ---- split: train / calibration / test (stratified)
     ids = np.arange(N)
-    tr, te = train_test_split(ids, test_size=0.2, random_state=SEED, stratify=y)
-    tr, ca = train_test_split(tr, test_size=0.125, random_state=SEED, stratify=y[tr])
+    strat = np.array([f"{a}|{b}" for a, b in zip(y, yr)])
+    tr, te = train_test_split(ids, test_size=0.2, random_state=SEED, stratify=strat)
+    tr, ca = train_test_split(tr, test_size=0.125, random_state=SEED, stratify=strat[tr])
+    fit = np.concatenate([tr, ca])
 
-    # ---- 1. role profiles (learned on train+cal so the test set stays unseen)
-    fit_ids = np.concatenate([tr, ca])
-    Xf, yf = X[fit_ids], y[fit_ids]
-    P = np.zeros((len(rid), len(keep)))
-    for r in range(len(rid)):
-        P[r] = Xf[yf == r].mean(0)
+    def profiles(rows, smooth=1.0, min_avail=15):
+        Xr, Ar, yrows = X[rows], A[rows], y[rows]
+        g_num = (Xr * Ar).sum(0); g_den = Ar.sum(0)
+        gp = (g_num + smooth) / (g_den + 2 * smooth)
+        P = np.zeros((R, S)); D = np.zeros((R, S))
+        for r in range(R):
+            m = yrows == r
+            num = (Xr[m] * Ar[m]).sum(0); den_ = Ar[m].sum(0)
+            P[r] = np.where(den_ >= min_avail, (num + smooth * gp * 2) / (den_ + 2 * smooth), gp)
+            D[r] = den_
+        return P, D, gp
 
-    # ---- 2. classifier
-    # One unweighted model. At ranking time its log prior is partly removed (beta), so the app can
-    # say which role your stack resembles instead of echoing that 40% of respondents are full-stack.
-    best = None
-    for C in (0.05, 0.2, 1.0):
-        clf = LogisticRegression(C=C, max_iter=800)
-        clf.fit(X[tr], y[tr])
-        pr = clf.predict_proba(X[ca])
-        ll = -np.mean(np.log(pr[np.arange(len(ca)), y[ca]] + 1e-12))
-        print(f"  C={C}: calibration log-loss {ll:.4f}")
-        if best is None or ll < best[0]:
-            best = (ll, C, clf)
-    _, C, clf = best
-    # temperature scaling on the calibration split
-    logits_ca = clf.decision_function(X[ca])
-    Ts = np.linspace(0.5, 3.0, 51)
-    def nll(T, L, yy):
-        z = L / T; z = z - z.max(1, keepdims=True); p = np.exp(z); p /= p.sum(1, keepdims=True)
-        return -np.mean(np.log(p[np.arange(len(yy)), yy] + 1e-12))
-    T = float(min(Ts, key=lambda t: nll(t, logits_ca, y[ca])))
+    # ---- 1. profiles: model profiles from train only (for honest evaluation); exported profiles from train+cal
+    P_tr, _, _ = profiles(tr)
+    P, Dn, gp = profiles(fit)
+    prior = np.bincount(y[tr], minlength=R) / len(tr)
+    logprior = np.log(prior)
+
+    def nb_logits(Pm, Xm, Am, lp):
+        L1, L0 = np.log(np.clip(Pm, 1e-4, 1 - 1e-4)), np.log(np.clip(1 - Pm, 1e-4, 1))
+        XA = Xm * Am
+        return XA @ L1.T + (Am - XA) @ L0.T + lp
 
     def softmax(L, T=1.0):
-        z = L / T; z = z - z.max(1, keepdims=True); p = np.exp(z); return p / p.sum(1, keepdims=True)
+        z = L / T; z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
+
+    # temperature for Naive Bayes on the calibration split (it is known to be overconfident)
+    Lca = nb_logits(P_tr, X[ca], A[ca], logprior)
+    Ts = np.exp(np.linspace(np.log(0.5), np.log(40), 80))
+    def nll(T):
+        p = softmax(Lca, T); return -np.mean(np.log(p[np.arange(len(ca)), y[ca]] + 1e-12))
+    T = float(min(Ts, key=nll))
 
     def topk(prob, yy, k):
-        o = np.argsort(-prob, 1)[:, :k]
-        return float(np.mean([yy[i] in o[i] for i in range(len(yy))]))
-
-    def ece(prob, yy, bins=10):
-        conf = prob.max(1); pred = prob.argmax(1); acc = (pred == yy)
-        e = 0.0
-        for b in range(bins):
-            sel = (conf > b / bins) & (conf <= (b + 1) / bins)
-            if sel.any():
-                e += sel.mean() * abs(acc[sel].mean() - conf[sel].mean())
-        return float(e)
-
-    Lte = clf.decision_function(X[te])
-    p_raw, p_cal = softmax(Lte), softmax(Lte, T)
-    prior = np.bincount(y[tr], minlength=len(rid)) / len(tr)
-    p_major = np.tile(prior, (len(te), 1))
-    nb = BernoulliNB().fit(X[tr], y[tr]); p_nb = nb.predict_proba(X[te])
-    # profile-matching baseline: rank roles by how much of each role's stack you cover
-    def coverage_scores(Xs):
-        W = P * (P >= 0.1)
-        return (Xs @ W.T) / (W.sum(1) + 1e-9)
-    p_cov = coverage_scores(X[te])
-
-    from sklearn.metrics import balanced_accuracy_score
-    def top3_recall_by_role(prob, yy):
+        o = np.argsort(-prob, 1)[:, :k]; return float(np.mean([yy[i] in o[i] for i in range(len(yy))]))
+    def top3_by_role(prob, yy):
         o = np.argsort(-prob, 1)[:, :3]; hit = np.array([yy[i] in o[i] for i in range(len(yy))])
         return float(np.mean([hit[yy == r].mean() for r in np.unique(yy)]))
-    def block(name, prob):
-        return {"model": name, "top1": round(topk(prob, y[te], 1), 4), "top3": round(topk(prob, y[te], 3), 4),
-                "top3_per_role": round(top3_recall_by_role(prob, y[te]), 4),
-                "macro_f1": round(float(f1_score(y[te], prob.argmax(1), average="macro")), 4),
-                "balanced_acc": round(float(balanced_accuracy_score(y[te], prob.argmax(1))), 4)}
-    logprior = np.log(prior + 1e-12)
-    # students list few skills: re-test with 3-5 random skills per person
-    def sparsify(Xm, seed):
-        g = np.random.default_rng(seed); Z = Xm.copy()
+    def ece(prob, yy, bins=10):
+        conf = prob.max(1); acc = prob.argmax(1) == yy; e = 0.0
+        for b in range(bins):
+            s = (conf > b / bins) & (conf <= (b + 1) / bins)
+            if s.any(): e += s.mean() * abs(acc[s].mean() - conf[s].mean())
+        return float(e)
+
+    def coverage(Pm, Xm):
+        W = Pm * (Pm >= 0.1); return (Xm @ W.T) / (W.sum(1) + 1e-9)
+
+    def app_scores(Pm, Xm, Am, beta, a):
+        pc = softmax(nb_logits(Pm, Xm, Am, (beta) * logprior), T)
+        cv = coverage(Pm, Xm); cv = cv / (cv.sum(1, keepdims=True) + 1e-9)
+        return a * pc + (1 - a) * cv
+
+    def sparsify(rows, seed):
+        g = np.random.default_rng(seed); Z = X[rows].copy()
         for i in range(len(Z)):
             on = np.flatnonzero(Z[i])
             if len(on) > 5:
-                k = g.integers(3, 6); Z[i, g.choice(on, len(on) - k, replace=False)] = 0
+                Z[i, g.choice(on, len(on) - g.integers(3, 6), replace=False)] = 0
         return Z
-    def app_scores(Xm, beta, a):
-        pc = softmax(clf.decision_function(Xm) / T - (1 - beta) * logprior)
-        cv = coverage_scores(Xm); cv = cv / (cv.sum(1, keepdims=True) + 1e-9)
-        return a * pc + (1 - a) * cv
-    # ranking used by the app: chosen on the calibration split, with student-like (3-5 skill) inputs,
-    # to maximise top-3 recall averaged over roles (every role counts the same)
-    Xca_s = sparsify(X[ca], SEED + 1)
-    grid = {(b, a): top3_recall_by_role(app_scores(Xca_s, b, a), y[ca]) for b in (0.0, 0.25, 0.5, 0.75, 1.0) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
-    beta, alpha = max(grid, key=grid.get)
-    Xs = sparsify(X[te], SEED)
-    sp = lambda P_: {"top3": round(topk(P_, y[te], 3), 4), "top3_per_role": round(top3_recall_by_role(P_, y[te]), 4)}
-    sparse = {"app": sp(app_scores(Xs, beta, alpha)), "logreg": sp(softmax(clf.decision_function(Xs), T)),
-              "coverage": sp(coverage_scores(Xs)), "majority": sp(p_major), "beta": beta, "alpha": alpha}
-    clf_metrics = [block(f"BrightPath ranking (prior removed {1 - beta:.2f}, blend {alpha})", app_scores(X[te], beta, alpha)),
-                   block("Logistic regression", p_cal), block("Naive Bayes", p_nb),
-                   block("Stack coverage (profile match)", p_cov), block("Most common role", p_major)]
-    calib = {"temperature": round(T, 3), "ece_before": round(ece(p_raw, y[te]), 4), "ece_after": round(ece(p_cal, y[te]), 4)}
-    print("ranking:", clf_metrics[0], "| sparse:", sparse, "| calib:", calib)
+    ONES = lambda n: np.ones((n, S), np.float32)   # the app treats every unlisted skill as "not used"
 
-    # ---- 3. next-skill model: within-role co-occurrence
+    Zca = sparsify(ca, SEED + 1)
+    grid = {(b, a): top3_by_role(app_scores(P_tr, Zca, ONES(len(ca)), b, a), y[ca])
+            for b in (0.0, 0.25, 0.5, 0.75, 1.0) for a in (0.0, 0.25, 0.5, 0.75, 1.0)}
+    beta, alpha = max(grid, key=grid.get)
+
+    # baselines
+    lr = LogisticRegression(C=0.2, max_iter=800).fit(X[tr], y[tr])
+    p_major = np.tile(prior, (len(te), 1))
+    def block(name, prob, yy=None):
+        yy = y[te] if yy is None else yy
+        return {"model": name, "top1": round(topk(prob, yy, 1), 4), "top3": round(topk(prob, yy, 3), 4),
+                "top3_per_role": round(top3_by_role(prob, yy), 4), "macro_f1": round(float(f1_score(yy, prob.argmax(1), average="macro")), 4)}
+    app_te = app_scores(P_tr, X[te], A[te], beta, alpha)
+    nb_te = softmax(nb_logits(P_tr, X[te], A[te], logprior), T)
+    clf_metrics = [block(f"BrightPath ranking (prior kept {beta:.2f}, blend {alpha})", app_te),
+                   block("Naive Bayes (calibrated)", nb_te),
+                   block("Logistic regression", lr.predict_proba(X[te])),
+                   block("Stack coverage (profile match)", coverage(P_tr, X[te])),
+                   block("Most common role", p_major)]
+    by_year = {yy: block("BrightPath ranking", app_te[yr[te] == yy], y[te][yr[te] == yy]) for yy in surveys}
+    Zte = sparsify(te, SEED)
+    sp = lambda Pr: {"top3": round(topk(Pr, y[te], 3), 4), "top3_per_role": round(top3_by_role(Pr, y[te]), 4)}
+    sparse = {"app": sp(app_scores(P_tr, Zte, ONES(len(te)), beta, alpha)), "logreg": sp(lr.predict_proba(Zte)),
+              "coverage": sp(coverage(P_tr, Zte)), "majority": sp(p_major), "beta": beta, "alpha": alpha}
+    calib = {"temperature": round(T, 3), "ece_before": round(ece(softmax(nb_logits(P_tr, X[te], A[te], logprior)), y[te]), 4),
+             "ece_after": round(ece(nb_te, y[te]), 4)}
+    print("ranking:", clf_metrics[0], "| sparse:", sparse, "| calib:", calib, "| by year:", by_year)
+
+    # ---- 3. next-skill model: within-role co-usage, counting only people asked about both skills
     K = 60
-    cooc = {}
-    tops = {}
-    for r in range(len(rid)):
-        order = [j for j in np.argsort(-P[r]) if P[r, j] >= 0.02][:K]
+    tops, cooc = {}, {}
+    for r in range(R):
+        m = (y[fit] == r)
+        Xr, Ar = X[fit][m], A[fit][m]
+        order = [j for j in np.argsort(-P[r]) if P[r, j] >= 0.02 and Dn[r, j] >= 15][:K]
         tops[r] = order
-        Xr = Xf[yf == r][:, order]
-        cnt = Xr.sum(0)
-        co = (Xr.T @ Xr) / np.maximum(cnt[:, None], 1)       # co[a, b] = P(b | a, role)
-        co[cnt < 15] = np.nan                                 # too few people to say
+        XA = (Xr * Ar)[:, order]; Ao = Ar[:, order]
+        num = XA.T @ XA; den_ = XA.T @ Ao
+        co = np.where(den_ >= 15, num / np.maximum(den_, 1), np.nan)
         cooc[r] = co
 
-    def nxt_scores(r, have_cols, lam):
-        order = tops[r]
-        pos = {j: i for i, j in enumerate(order)}
-        pr = P[r, order]
-        rows_ = [pos[j] for j in have_cols if j in pos]
-        if rows_:
-            cond = np.nanmean(cooc[r][rows_], 0)
-            cond = np.where(np.isnan(cond), pr, cond)
-        else:
-            cond = pr
-        sc = lam * cond + (1 - lam) * pr
-        return order, sc
-
-    def eval_next(ids_, lam, n_max=4000):
-        hits, rr, tot = 0, 0.0, 0
-        r_ = np.random.default_rng(SEED)
-        for i in ids_[:n_max]:
-            r = y[i]
-            cols = [j for j in np.flatnonzero(X[i]) if j in set(tops[r])]
+    def eval_next(rows, lam, n_max=4000):
+        rng = np.random.default_rng(SEED); hits = rr = tot = 0
+        for i in rows[:n_max]:
+            r = y[i]; order = tops[r]; pos = {j: t for t, j in enumerate(order)}
+            cols = [j for j in np.flatnonzero(X[i]) if j in pos]
             if len(cols) < 3:
                 continue
-            h = r_.choice(cols)
-            have = [c for c in cols if c != h] + [j for j in np.flatnonzero(X[i]) if j not in set(tops[r])]
-            order, sc = nxt_scores(r, have, lam)
-            cand = [(s, j) for s, j in zip(sc, order) if j not in have]
-            cand.sort(key=lambda t: -t[0])
+            h = rng.choice(cols); have = [c for c in cols if c != h]
+            pr = P[r, order]
+            rows_ = [pos[c] for c in have]
+            cond = np.nanmean(cooc[r][rows_], 0) if rows_ else pr
+            cond = np.where(np.isnan(cond), pr, cond)
+            sc = lam * cond + (1 - lam) * pr
+            cand = sorted([(s, j) for s, j in zip(sc, order) if j not in have and A[i, j]], key=lambda t: -t[0])
             ranked = [j for _, j in cand]
             if h in ranked:
-                p_ = ranked.index(h) + 1
-                hits += p_ <= 5; rr += 1.0 / p_
+                k = ranked.index(h) + 1; hits += k <= 5; rr += 1 / k
             tot += 1
         return hits / max(tot, 1), rr / max(tot, 1), tot
-
     lam_scores = {lam: eval_next(ca, lam)[1] for lam in (0.0, 0.25, 0.5, 0.75, 1.0)}
     lam = max(lam_scores, key=lam_scores.get)
-    h_m, mrr_m, n_ev = eval_next(te, lam)
-    h_b, mrr_b, _ = eval_next(te, 0.0)
+    h_m, mrr_m, n_ev = eval_next(te, lam); h_b, mrr_b, _ = eval_next(te, 0.0)
     next_metrics = {"blend": lam, "hit_at_5": round(h_m, 4), "mrr": round(mrr_m, 4), "baseline_hit_at_5": round(h_b, 4),
                     "baseline_mrr": round(mrr_b, 4), "n": n_ev, "calibration_mrr_by_blend": {str(k): round(v, 4) for k, v in lam_scores.items()}}
     print("next-skill:", next_metrics)
 
-    # ---- 4. prerequisites mined from co-usage (whole fit population)
-    sup = Xf.mean(0)
-    cnt = Xf.sum(0)
-    co_all = (Xf.T @ Xf)
+    # ---- 4. prerequisites (among people asked about both skills)
+    Xf, Af = X[fit], A[fit]
+    XA = Xf * Af
+    co_num = XA.T @ XA                       # [a, b] both used
+    co_den_b = XA.T @ Af                     # [b, a]: b used and asked about a  -> P(a | b) denominator
+    supp = XA.sum(0) / np.maximum(Af.sum(0), 1)
     prereq = {}
-    for b in range(len(keep)):
-        if sup[b] < 0.01:
+    for b in range(S):
+        if supp[b] < 0.01:
             continue
-        cands = []
-        for a in range(len(keep)):
-            if a == b:
+        c = []
+        for a in range(S):
+            if a == b or co_den_b[b, a] < 50 or co_den_b[a, b] < 50:
                 continue
-            pab = co_all[a, b] / cnt[b]          # P(a | b)
-            pba = co_all[a, b] / max(cnt[a], 1)  # P(b | a)
-            if pab >= 0.85 and pab - sup[a] >= 0.25 and pba <= 0.6:
-                cands.append((pab, a))
-        cands.sort(reverse=True)
-        if cands:
-            prereq[keep[b]] = [{"id": keep[a], "p": round(float(p), 3)} for p, a in cands[:3]]
+            pab = co_num[a, b] / co_den_b[b, a]           # P(a | b)
+            pba = co_num[a, b] / co_den_b[a, b]           # P(b | a)
+            if pab >= 0.85 and pab - supp[a] >= 0.25 and pba <= 0.6:
+                c.append((pab, a))
+        c.sort(reverse=True)
+        if c:
+            prereq[keep[b]] = [{"id": keep[a], "p": round(float(p), 3)} for p, a in c[:3]]
 
-    # ---- 5. coverage benchmarks among early-career people per role
-    W = P * (P >= 0.1)
-    covs_all = (X @ W.T) / (W.sum(1) + 1e-9)
+    # ---- 5. benchmarks
+    covs = coverage(P, X)
     bench = {}
-    for r in range(len(rid)):
+    for r in range(R):
         sel = (y == r) & early
-        if sel.sum() < 30:
-            sel = (y == r)
-        bench[rid[r]] = {"n": int(sel.sum()), "early": bool(((y == r) & early).sum() >= 30),
-                         "deciles": [round(float(np.quantile(covs_all[sel, r], q)), 3) for q in np.linspace(0.1, 0.9, 9)]}
+        e = sel.sum() >= 30
+        if not e:
+            sel = y == r
+        bench[rid[r]] = {"n": int(sel.sum()), "early": bool(e), "deciles": [round(float(np.quantile(covs[sel, r], q)), 3) for q in np.linspace(0.1, 0.9, 9)]}
+
+    # ---- trends: same role, same skill, asked in both years
+    yrs_sorted = sorted(surveys)
+    def year_p(r, yy):
+        m = (y == r) & (yr == yy)
+        num = (X[m] * A[m]).sum(0); den_ = A[m].sum(0)
+        return np.where(den_ > 0, num / np.maximum(den_, 1), np.nan), den_
 
     # ---- export
     os.makedirs(out, exist_ok=True)
     skills_out = []
     for k in keep:
-        v = dict(vocab[k]); v["share"] = round(float(base[idx[k]]), 4); v["n"] = int(counts[k])
+        v = dict(vocab[k]); j = idx[k]
+        v["share"] = round(float(supp[j]), 4); v["n"] = int(cnt[k]); v["years"] = sorted({yy for yy, _ in qof[k]})
         skills_out.append(v)
     roles_out = []
-    for r, (lab, id_, title, fam) in enumerate(roles):
-        nr = int((y == r).sum()); ne = int(((y == r) & early).sum())
+    for r, (id_, title, fam, labels) in enumerate(roles):
+        m = y == r; me = m & early
+        trend = {}
+        if len(yrs_sorted) >= 2:
+            p_a, d_a = year_p(r, yrs_sorted[0]); p_b, d_b = year_p(r, yrs_sorted[-1])
         prof = []
         for j in np.argsort(-P[r]):
             p = float(P[r, j])
             if p < 0.02:
                 break
-            lift = p / max(base[j], 1e-9)
+            if Dn[r, j] < 15:
+                continue
+            lift = p / max(supp[j], 1e-9)
             tier = "core" if p >= 0.5 else "common" if p >= 0.25 else "distinctive" if (lift >= 2 and p >= 0.08) else "occasional"
-            pe = float(X[(y == r) & early][:, j].mean()) if ne >= 30 else None
-            prof.append({"id": keep[j], "p": round(p, 3), "lift": round(float(lift), 2), "tier": tier,
-                         "pe": None if pe is None else round(pe, 3)})
-        co = cooc[r]
-        roles_out.append({"id": id_, "title": title, "family": fam, "survey_label": lab, "n": nr, "n_early": ne,
-                          "share": round(nr / N, 4), "profile": prof,
+            den_e = A[me][:, j].sum()
+            pe = float((X[me][:, j] * A[me][:, j]).sum() / den_e) if den_e >= 30 else None
+            row = {"id": keep[j], "p": round(p, 3), "lift": round(float(lift), 2), "tier": tier, "pe": None if pe is None else round(pe, 3)}
+            if len(yrs_sorted) >= 2 and d_a[j] >= TREND_MIN_N and d_b[j] >= TREND_MIN_N:
+                dlt = float(p_b[j] - p_a[j])
+                if abs(dlt) >= TREND_MIN_DELTA:
+                    row["trend"] = round(dlt, 3)
+            prof.append(row)
+        n_by_year = {yy: int((m & (yr == yy)).sum()) for yy in surveys}
+        roles_out.append({"id": id_, "title": title, "family": fam, "survey_label": " / ".join(f"{labels[yy]} ({yy})" for yy in sorted(labels) if yy in surveys),
+                          "n": int(m.sum()), "n_by_year": n_by_year, "n_early": int(me.sum()), "share": round(float(m.mean()), 4), "profile": prof,
                           "next": {"cols": [keep[j] for j in tops[r]],
-                                   "co": [[None if np.isnan(x) else int(round(x * 100)) for x in row] for row in co]}})
-    classifier = {"skills": keep, "roles": rid, "temperature": T, "C": C, "alpha": alpha, "beta": beta, "log_prior": [round(float(v), 4) for v in logprior], "cov_min_p": 0.1,
-                  "intercept": [round(float(v), 4) for v in clf.intercept_],
-                  "coef": [[round(float(v), 4) for v in row] for row in clf.coef_]}
-    metrics = {"classifier": clf_metrics, "classifier_sparse_input": sparse, "calibration": calib, "next_skill": next_metrics,
+                                   "co": [[None if np.isnan(x) else int(round(x * 100)) for x in row] for row in cooc[r]]}})
+    # Naive Bayes as a linear model: logit_r = sum_j x_j*log(p/(1-p)) + sum_j log(1-p) + log prior
+    Pc = np.clip(P, 1e-4, 1 - 1e-4)
+    classifier = {"kind": "naive_bayes", "skills": keep, "roles": rid, "temperature": T, "alpha": alpha, "beta": beta,
+                  "log_prior": [round(float(v), 4) for v in logprior], "cov_min_p": 0.1,
+                  "intercept": [round(float(np.log(1 - Pc[r]).sum() + logprior[r]), 4) for r in range(R)],
+                  "coef": [[round(float(v), 4) for v in np.log(Pc[r] / (1 - Pc[r]))] for r in range(R)]}
+    metrics = {"classifier": clf_metrics, "by_year": by_year, "classifier_sparse_input": sparse, "calibration": calib, "next_skill": next_metrics,
                "split": {"train": int(len(tr)), "calibration": int(len(ca)), "test": int(len(te))}}
-    meta = {"source": f"Stack Overflow Developer Survey {year}", "license": "ODbL 1.0 (data), DbCL 1.0 (contents)",
-            "source_url": "https://survey.stackoverflow.co/", "rows_raw": int(n_raw), "people": int(N), "early_career": int(early.sum()),
-            "early_max_years": EARLY_MAX_YEARS, "skills": len(keep), "roles": len(rid), "dropped_roles": dropped_roles,
-            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "synthetic": "synth" in os.path.basename(path)}
+    meta = {"source": "Stack Overflow Developer Survey " + " + ".join(sorted(surveys)), "years": sorted(surveys),
+            "license": "ODbL 1.0 (data), DbCL 1.0 (contents)", "source_url": "https://survey.stackoverflow.co/",
+            "rows_raw": int(sum(raw.values())), "rows_raw_by_year": raw, "people": int(N),
+            "people_by_year": {yy: int((yr == yy).sum()) for yy in surveys}, "early_career": int(early.sum()),
+            "early_max_years": EARLY_MAX_YEARS, "skills": S, "roles": R, "dropped_roles": dropped,
+            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "synthetic": any("synth" in os.path.basename(p) for p in surveys.values())}
     for name, obj in [("skills", skills_out), ("roles", roles_out), ("classifier", classifier), ("prereqs", prereq),
                       ("benchmarks", bench), ("metrics", metrics), ("meta", meta)]:
         with open(os.path.join(out, name + ".json"), "w") as f:
@@ -343,6 +374,7 @@ def build(path, out, year):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("csv"); ap.add_argument("out"); ap.add_argument("--year", default="2024")
+    ap.add_argument("out")
+    ap.add_argument("--survey", action="append", required=True, help="YEAR=path.csv")
     a = ap.parse_args()
-    build(a.csv, a.out, a.year)
+    build(dict(s.split("=", 1) for s in a.survey), a.out)

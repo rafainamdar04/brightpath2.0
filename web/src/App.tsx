@@ -61,7 +61,7 @@ export default function App() {
       <main>
         {body}
         <footer className="foot">
-          BrightPath recommends from survey data, not guesses. Data: <a href="https://survey.stackoverflow.co/" target="_blank" rel="noreferrer">Stack Overflow Developer Survey {model.meta.source.slice(-4)}</a>, ODbL 1.0.
+          BrightPath recommends from survey data, not guesses. Data: <a href="https://survey.stackoverflow.co/" target="_blank" rel="noreferrer">{model.meta.source}</a>, ODbL 1.0.
           {' '}Your resume and progress stay in this browser. <button className="link" onClick={() => go('method')}>How it works</button>
         </footer>
       </main>

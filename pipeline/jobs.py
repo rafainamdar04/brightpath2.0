@@ -86,7 +86,7 @@ def tag(jobs, model_dir):
         rs = []
         if len(found) >= 2:  # too few tools says nothing about the role (and is often a non-tech job)
             beta = clf.get("beta", 1.0); lp = clf.get("log_prior") or [0.0] * len(clf["roles"])
-            z = [(b + sum(w * xi for w, xi in zip(row, x))) / clf["temperature"] - (1 - beta) * l for row, b, l in zip(clf["coef"], clf["intercept"], lp)]
+            z = [(b + sum(w * xi for w, xi in zip(row, x)) - (1 - beta) * l) / clf["temperature"] for row, b, l in zip(clf["coef"], clf["intercept"], lp)]
             mx = max(z); e = [math.exp(v - mx) for v in z]; tot = sum(e)
             pr = sorted(((v / tot, r) for v, r in zip(e, clf["roles"])), reverse=True)
             rs = [r for p, r in pr[:2] if p >= 0.15]

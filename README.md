@@ -22,7 +22,7 @@ Version 1 (our B.Tech capstone team project) and the first revamp used hand-writ
 | Piece | How it is learned |
 |---|---|
 | Role profiles | Share of people in each role who use each tool, plus an early-career view and lift over all developers |
-| Role ranking | Multinomial logistic regression (skills to role), temperature-scaled, blended with stack coverage. The blend weight is chosen on a calibration split with resumes cut to 3–5 skills, because students list few tools |
+| Role ranking | Naive Bayes built from the role profiles (it can combine both survey years despite their different questions), temperature-scaled, with part of each role's prior removed and blended with stack coverage. The blend weight is chosen on a calibration split with resumes cut to 3–5 skills, because students list few tools |
 | Next skill | Within-role co-usage ("people in this role who use what you use also use X"), blended with popularity in the role; blend picked on the calibration split |
 | Learning order | Prerequisites mined from co-usage: A comes before B when 85%+ of B's users also use A but not the reverse |
 | Benchmarks | Deciles of stack coverage among early-career people per role |
@@ -31,7 +31,7 @@ Evaluation (held-out 20%): top-1 / top-3 role accuracy and macro F1 against Naiv
 
 ## Data
 
-[Stack Overflow Annual Developer Survey 2024](https://survey.stackoverflow.co/), from Stack Overflow's [official archive](https://github.com/StackExchange/Survey). Licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/); contents under the [Database Contents License 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). The derived model files in `web/public/model/` are shared under the same terms.
+[Stack Overflow Annual Developer Surveys 2024 and 2026](https://survey.stackoverflow.co/), from Stack Overflow's [official archive](https://github.com/StackExchange/Survey). The two years asked about partly different tools, so every estimate counts only people who were asked about that tool; roles that exist in one year only (such as AI/ML engineer in 2026) are learned from that year, and the role pages show which tools rose or fell between the years. Licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/); contents under the [Database Contents License 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). The derived model files in `web/public/model/` are shared under the same terms.
 
 Job postings: [Remotive](https://remotive.com) and [Arbeitnow](https://www.arbeitnow.com) public APIs, refreshed daily. Most postings are remote or in Europe, so the Jobs page also links to LinkedIn, Indeed and Naukri searches for your role and city. Each posting links back to its source.
 

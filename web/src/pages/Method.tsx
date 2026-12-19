@@ -12,7 +12,8 @@ export function Method({ model }: { model: Model }) {
 
       <section className="panel">
         <h2>Data</h2>
-        <p>{meta.source}: {meta.rows_raw.toLocaleString()} responses. BrightPath keeps people who work in one of {meta.roles} tech roles a student can aim for and who listed at least two tools: <b className="num">{meta.people.toLocaleString()}</b> people, {meta.early_career.toLocaleString()} of them with {meta.early_max_years} years of professional coding or less.</p>
+        <p>{meta.source}: {meta.rows_raw.toLocaleString()} responses. BrightPath keeps people who work in one of {meta.roles} tech roles a student can aim for and who listed at least two tools: <b className="num">{meta.people.toLocaleString()}</b> people{meta.people_by_year ? ` (${Object.entries(meta.people_by_year).map(([y, n]) => `${n.toLocaleString()} from ${y}`).join(', ')})` : ''}, {meta.early_career.toLocaleString()} of them with {meta.early_max_years} years of professional experience or less.</p>
+        {meta.years && meta.years.length > 1 && <p className="small" style={{ marginTop: 6 }}>The two surveys asked about partly different tools: 2024 covered libraries like pandas and PyTorch, 2026 added testing, security and AI framework tools, and many people skip whole questions. Every number counts only people who were asked, and answered, the question a skill belongs to. Roles that only one year offered (AI/ML engineer, solutions engineer and support engineer in 2026; blockchain in 2024) are learned from that year. Arrows like ▲ 8 pts show where a tool became more or less common in a role between the two years.</p>}
         <p className="small muted" style={{ marginTop: 6 }}>Skills are the survey's own answers on languages, databases, cloud platforms, web frameworks, libraries, tools, embedded tools and a few developer tools ({meta.skills} after dropping anything used by fewer than 0.3%). Roles are the survey's “best describes your current job” answer.{meta.dropped_roles.length ? ` Dropped for too few answers: ${meta.dropped_roles.join(', ')}.` : ''}</p>
       </section>
 
@@ -20,8 +21,8 @@ export function Method({ model }: { model: Model }) {
         <h2>Pipeline</h2>
         <ol className="pipe">
           <li><b>Profiles</b><span>For each role, the share of people who use each skill, the same for early-career people, and the lift over all developers. Tiers come from those shares: core 50%+, common 25–50%, distinctive at 2x the average.</span></li>
-          <li><b>Role model</b><span>Multinomial logistic regression from skills to role, regularisation chosen on a calibration split, then temperature-scaled.</span></li>
-          <li><b>Ranking</b><span>Full-stack developers are 40% of respondents, so a plain model mostly answers “full-stack”. The app removes {Math.round((1 - sp.beta) * 100)}% of each role's head start (its prior) and blends the result with your stack match: {Math.round(sp.alpha * 100)}% role fit, {Math.round((1 - sp.alpha) * 100)}% stack match. Both settings were picked on the calibration split, with resumes cut to 3–5 skills, to maximise top-3 recall averaged over roles, so every role counts the same.</span></li>
+          <li><b>Role model</b><span>Naive Bayes built directly from the role profiles, which lets it use both years even though they asked different questions, then temperature-scaled. Logistic regression is kept below as a comparison.</span></li>
+          <li><b>Ranking</b><span>Full-stack developers are the largest group, so a plain model mostly answers “full-stack”. The app removes {Math.round((1 - sp.beta) * 100)}% of each role's head start (its prior) and blends the result with your stack match: {Math.round(sp.alpha * 100)}% role fit, {Math.round((1 - sp.alpha) * 100)}% stack match. Both settings were picked on the calibration split, with resumes cut to 3–5 skills, to maximise top-3 recall averaged over roles, so every role counts the same.</span></li>
           <li><b>Next skill</b><span>Within each role, how often people who use your skills also use each other skill{ns.blend < 1 ? `, blended with how common it is in the role (weight ${ns.blend})` : ''}. The calibration split chose this over plain popularity in the role.</span></li>
           <li><b>Order</b><span>Prerequisites are mined from co-usage: A comes before B when at least 85% of B's users also use A, but not the other way round. Example: {firstPrereq(model)}.</span></li>
           <li><b>Benchmarks</b><span>Your stack match is compared with the spread of matches among early-career people in the same role.</span></li>
@@ -49,17 +50,19 @@ export function Method({ model }: { model: Model }) {
             <tr><td>Popularity in the role (baseline)</td><td className="num">{pct(ns.baseline_hit_at_5)}</td><td className="num">{ns.baseline_mrr.toFixed(3)}</td></tr>
           </tbody>
         </table></div>
+        {m.by_year && <p className="small muted mt">By survey year, top-3 for every role equal: {Object.entries(m.by_year).map(([y, r]: any) => `${y} ${pct(r.top3_per_role)}`).join(', ')}.</p>}
         <p className="small muted mt">Calibration error (ECE) went from {cal.ece_before} to {cal.ece_after} after temperature scaling (T = {cal.temperature}).</p>
       </section>
 
       <section className="panel">
         <h2>Limits</h2>
         <ul className="tight">
-          <li>Survey respondents are self-selected Stack Overflow users. Students and some regions are under-represented.</li>
+          <li>Survey respondents are self-selected Stack Overflow users. Students and some regions are under-represented, and the 2026 survey had fewer answers to its tool questions than 2024.</li>
+          <li>Trends compare two different groups of people, not the same people over time, so small changes can be noise. Only changes of 5 points or more, with at least 40 people in each year, are shown.</li>
           <li>The survey asks about tools, not concepts. Statistics, algorithms, testing practice or Excel and BI tools are not measured, so they are not scored.</li>
           <li>Using a tool is not the same as an employer requiring it. Job postings are shown separately for that reason.</li>
           <li>The model predicts which role people with your stack hold. It cannot predict whether you will be hired.</li>
-          <li>Many roles overlap (back-end and full-stack especially), which caps accuracy. Because full-stack is 40% of respondents, plain accuracy rewards guessing it. The “every role equal” columns and macro F1 count each role the same, which is what the app is tuned for, so its plain top-3 is lower than the unadjusted model's.</li>
+          <li>Many roles overlap (back-end and full-stack especially), which caps accuracy. Because full-stack is the largest group, plain accuracy rewards guessing it. The “every role equal” columns and macro F1 count each role the same, which is what the app is tuned for, so its plain top-3 is lower than the unadjusted model's.</li>
           <li>Package managers and trackers (pip, npm, Jira and similar) count as signals but are not shown as learning goals.</li>
         </ul>
       </section>

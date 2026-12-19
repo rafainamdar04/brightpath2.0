@@ -7,8 +7,19 @@ Flags:  cs = match case-sensitively on the exact token (e.g. "R", "C", "Go")
 """
 import re
 
-# question column (2024) -> category shown in the UI
+# question column -> category shown in the UI (2024 and 2026 columns; a year uses the ones it has)
 QUESTIONS = {
+    # 2026 columns
+    "LanguagesHaveWorkedWith": "Languages",
+    "DatabasesHaveWorkedWith": "Databases",
+    "CloudPlatHaveWorkedWith": "Cloud and DevOps",
+    "WebFrameworkHaveWorkedWith": "Web frameworks",
+    "CodeTestHaveWorkedWith": "Testing and quality",
+    "DevIDEHaveWorkedWith": "Developer tools",
+    "SecOpsHaveWorkedWith": "Security",
+    "AIOrchHaveWorkedWith": "AI frameworks",
+    "AIObsHaveWorkedWith": "AI and ML ops",
+    # 2024 columns
     "LanguageHaveWorkedWith": "Languages",
     "DatabaseHaveWorkedWith": "Databases",
     "PlatformHaveWorkedWith": "Cloud and platforms",
@@ -23,6 +34,7 @@ QUESTIONS = {
 # Only these answers are kept from the editor/workflow questions (the rest, like Vim or Slack, say little about a role).
 KEEP_ONLY = {
     "NEWCollabToolsHaveWorkedWith": {"Jupyter Notebook/JupyterLab", "RStudio", "Android Studio", "Xcode", "DataGrip", "Spyder", "IPython"},
+    "DevIDEHaveWorkedWith": {"Jupyter Notebook/JupyterLab", "RStudio", "R Studio", "Android Studio", "Xcode", "DataGrip", "Spyder", "IPython"},
     "OfficeStackAsyncHaveWorkedWith": {"Jira", "Confluence", "Azure Devops", "Miro", "Notion"},
 }
 
@@ -146,6 +158,15 @@ OVERRIDES = {
     "Notion": ("Notion", ["notion"], ""),
 }
 
+# 2026 spellings of answers that 2024 also had, so both years land on one skill
+LABEL_ALIAS = {"Docker / Docker Compose": "Docker", "R Studio": "RStudio", "Hetzner Cloud": "Hetzner", "OVHcloud": "OVH",
+               "Weights &amp; Biases": "Weights & Biases"}
+DROP = {"Other", "Other, please specify", "NA", ""}
+SKIP_EXTRACT = {"uv", "Poetry", "Hono", "Lit", "Lustre", "Leptos", "Odin", "Gleam", "Mojo", "Canary", "Graphite", "Bruno", "Respan",
+                "Moda", "Ashr", "Chamber", "Instructor", "Strands", "Teleport", "Wiz", "Sonar", "Railway", "Kiro", "Trae", "Antigravity",
+                "Terminal Use", "Hermes Agent", "Create", "Glue", "Pi", "Delinea", "Ellipsis", "Qodo", "Sourcery", "Greptile", "Atomic Agents",
+                "Future AGI", "Sentrial", "Galileo AI", "Opik", "Agno", "21st.dev", "GripTape", "Helix", "Kate", "Nano"}
+
 def slug(label: str) -> str:
     s = label.strip().lower().replace("c++", "cpp").replace("c#", "csharp").replace("f#", "fsharp").replace(".net", "dotnet")
     s = re.sub(r"\(.*?\)", "", s)
@@ -157,7 +178,10 @@ def skill_for(question: str, label: str):
     keep = KEEP_ONLY.get(question)
     if keep is not None and label not in keep:
         return None
-    name, aliases, flags = OVERRIDES.get(label, (label.strip(), [], ""))
+    label = LABEL_ALIAS.get(label, label)
+    if label.strip() in DROP:
+        return None
+    name, aliases, flags = OVERRIDES.get(label, (label.strip(), [], "skip" if label in SKIP_EXTRACT else ""))
     cs = "cs" in flags
     exact = [name] if cs else []
     al = []
@@ -177,4 +201,5 @@ def skill_for(question: str, label: str):
 # Tools people pick up along the way (package managers, trackers, IDE solution files). They stay in the
 # model as signals, but the app does not list them as learning goals.
 NOT_A_GOAL = {"pip", "npm", "yarn", "pnpm", "nuget", "homebrew", "chocolatey", "composer", "apt", "pacman",
-              "visual-studio-solution", "msbuild", "jira", "confluence", "notion", "miro", "azure-devops", "ipython"}
+              "visual-studio-solution", "msbuild", "jira", "confluence", "notion", "miro", "azure-devops", "ipython",
+              "uv", "poetry", "conda", "rubygems-bundler", "winget"}
