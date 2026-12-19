@@ -14,13 +14,20 @@ def strip(s):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
 
 def remotive():
-    d = get("https://remotive.com/api/remote-jobs?limit=600")
-    for j in d.get("jobs", []):
-        if j.get("category") not in ("Software Development", "DevOps / Sysadmin", "Data", "QA", "Product", "Design", "Data Analysis", "AI / ML"):
-            pass
-        yield {"id": f"rm-{j['id']}", "title": j.get("title", ""), "company": j.get("company_name", ""),
-               "location": j.get("candidate_required_location") or "Worldwide", "remote": True, "url": j.get("url", ""),
-               "source": "Remotive", "date": (j.get("publication_date") or "")[:10], "text": strip(j.get("description", "")) + " " + " ".join(j.get("tags") or [])}
+    seen = set()
+    for cat in ("software-dev", "data", "devops", "qa", "product", "design"):
+        try:
+            d = get(f"https://remotive.com/api/remote-jobs?category={cat}")
+        except Exception as e:
+            print("remotive", cat, e); continue
+        for j in d.get("jobs", []):
+            if j["id"] in seen:
+                continue
+            seen.add(j["id"])
+            yield {"id": f"rm-{j['id']}", "title": j.get("title", ""), "company": j.get("company_name", ""),
+                   "location": j.get("candidate_required_location") or "Worldwide", "remote": True, "url": j.get("url", ""),
+                   "source": "Remotive", "date": (j.get("publication_date") or "")[:10], "text": strip(j.get("description", "")) + " " + " ".join(j.get("tags") or [])}
+        time.sleep(2)
 
 def arbeitnow(pages=4):
     for p in range(1, pages + 1):
@@ -33,8 +40,11 @@ def arbeitnow(pages=4):
 
 def muse(pages=5):
     for cat in ("Software Engineering", "Data and Analytics", "IT"):
-        for p in range(pages):
-            d = get(f"https://www.themuse.com/api/public/jobs?category={urllib.request.quote(cat)}&page={p}")
+        for p in range(1, pages + 1):
+            try:
+                d = get(f"https://www.themuse.com/api/public/jobs?category={urllib.request.quote(cat)}&page={p}")
+            except Exception as e:
+                print("muse", cat, p, e); break
             for j in d.get("results", []):
                 locs = ", ".join(l.get("name", "") for l in j.get("locations", []))
                 yield {"id": f"mu-{j['id']}", "title": j.get("name", ""), "company": (j.get("company") or {}).get("name", ""), "location": locs,
@@ -73,14 +83,17 @@ def tag(jobs, model_dir):
         x = [0.0] * len(col)
         for s in found:
             if s in col: x[col[s]] = 1.0
-        z = [(b + sum(w * xi for w, xi in zip(row, x))) / clf["temperature"] for row, b in zip(clf["coef"], clf["intercept"])]
-        mx = max(z); e = [math.exp(v - mx) for v in z]; tot = sum(e)
-        pr = sorted(((v / tot, r) for v, r in zip(e, clf["roles"])), reverse=True)
-        rs = [r for p, r in pr[:2] if p >= 0.15]
+        rs = []
+        if len(found) >= 2:  # too few tools says nothing about the role (and is often a non-tech job)
+            beta = clf.get("beta", 1.0); lp = clf.get("log_prior") or [0.0] * len(clf["roles"])
+            z = [(b + sum(w * xi for w, xi in zip(row, x))) / clf["temperature"] - (1 - beta) * l for row, b, l in zip(clf["coef"], clf["intercept"], lp)]
+            mx = max(z); e = [math.exp(v - mx) for v in z]; tot = sum(e)
+            pr = sorted(((v / tot, r) for v, r in zip(e, clf["roles"])), reverse=True)
+            rs = [r for p, r in pr[:2] if p >= 0.15]
         for pat, r in TITLE_HINTS:
             if re.search(pat, j["title"], re.I) and r in clf["roles"] and r not in rs:
                 rs.insert(0, r)
-        if not found and not rs:
+        if not rs or (len(found) < 2 and not any(re.search(p, j["title"], re.I) for p, _ in TITLE_HINTS)):
             continue
         j["skills"], j["roles"] = found[:15], rs[:3]
         out.append(j)
