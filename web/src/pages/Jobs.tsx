@@ -57,7 +57,7 @@ export function Jobs({ model }: { model: Model }) {
       {err && <Empty title="The live job feed is not available right now"><p>Use the job board links above to search for this role near you.</p></Empty>}
       {feed && (
         <>
-          <p className="small muted">{list.length} postings{city ? ` in “${city}”` : ''}{city && remoteCount ? `, plus ${remoteCount} remote ones (untick the city to see them)` : ''}. Feed updated {new Date(feed.generated_at).toLocaleDateString()} from {feed.sources.map(s => s.name).join(', ')}.</p>
+          <p className="small muted">{list.length} postings{city ? ` in “${city}”` : ''}{city && remoteCount ? `, plus ${remoteCount} remote ones (untick the city to see them)` : ''}. Feed updated {new Date(feed.generated_at).toLocaleDateString()} from {feed.sources.filter(s => s.count > 0).map(s => s.name).join(' and ')}.</p>
           {list.length === 0 && <Empty title="No postings match these filters"><p>Try a wider location, another role, or the job board links above.</p></Empty>}
           <div className="career-list">
             {list.map(j => (

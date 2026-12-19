@@ -22,7 +22,7 @@ export function Method({ model }: { model: Model }) {
           <li><b>Profiles</b><span>For each role, the share of people who use each skill, the same for early-career people, and the lift over all developers. Tiers come from those shares: core 50%+, common 25–50%, distinctive at 2x the average.</span></li>
           <li><b>Role model</b><span>Multinomial logistic regression from skills to role, regularisation chosen on a calibration split, then temperature-scaled.</span></li>
           <li><b>Ranking</b><span>Full-stack developers are 40% of respondents, so a plain model mostly answers “full-stack”. The app removes {Math.round((1 - sp.beta) * 100)}% of each role's head start (its prior) and blends the result with your stack match (weight {sp.alpha}). Both settings were picked on the calibration split, with resumes cut to 3–5 skills, to maximise top-3 recall averaged over roles, so every role counts the same.</span></li>
-          <li><b>Next skill</b><span>Within each role, how often people who use your skills also use each other skill, blended with how common it is in the role (blend {ns.blend}, chosen on the calibration split).</span></li>
+          <li><b>Next skill</b><span>Within each role, how often people who use your skills also use each other skill{ns.blend < 1 ? `, blended with how common it is in the role (weight ${ns.blend})` : ''}. The calibration split chose this over plain popularity in the role.</span></li>
           <li><b>Order</b><span>Prerequisites are mined from co-usage: A comes before B when at least 85% of B's users also use A, but not the other way round. Example: {firstPrereq(model)}.</span></li>
           <li><b>Benchmarks</b><span>Your stack match is compared with the spread of matches among early-career people in the same role.</span></li>
         </ol>
@@ -59,7 +59,7 @@ export function Method({ model }: { model: Model }) {
           <li>The survey asks about tools, not concepts. Statistics, algorithms, testing practice or Excel and BI tools are not measured, so they are not scored.</li>
           <li>Using a tool is not the same as an employer requiring it. Job postings are shown separately for that reason.</li>
           <li>The model predicts which role people with your stack hold. It cannot predict whether you will be hired.</li>
-          <li>Many roles overlap (back-end and full-stack especially), which caps accuracy. Because full-stack is 40% of respondents, plain accuracy rewards guessing it; macro F1 and balanced accuracy treat every role equally.</li>
+          <li>Many roles overlap (back-end and full-stack especially), which caps accuracy. Because full-stack is 40% of respondents, plain accuracy rewards guessing it. The “every role equal” columns and macro F1 count each role the same, which is what the app is tuned for, so its plain top-3 is lower than the unadjusted model's.</li>
           <li>Package managers and trackers (pip, npm, Jira and similar) count as signals but are not shown as learning goals.</li>
         </ul>
       </section>
