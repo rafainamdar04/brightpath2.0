@@ -1,0 +1,31 @@
+name: Probe survey schema
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get 2026 survey
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/StackExchange/Survey.git /tmp/survey
+          cd /tmp/survey && git sparse-checkout set packages/archive/2026
+          git lfs pull --include="packages/archive/2026/*.csv"
+          ls -la packages/archive/2026
+      - name: Describe columns
+        run: |
+          python3 - <<'PY'
+          import csv, collections
+          p = "/tmp/survey/packages/archive/2026/survey_results_public.csv"
+          f = open(p, newline="", encoding="utf-8"); r = csv.reader(f); head = next(r)
+          print("NCOLS", len(head)); print("COLS", "|".join(head))
+          rows = list(r); print("NROWS", len(rows))
+          for i, c in enumerate(head):
+              vals = [row[i] for row in rows if i < len(row)]
+              nonempty = [v for v in vals if v not in ("", "NA")]
+              multi = sum(";" in v for v in nonempty)
+              cnt = collections.Counter()
+              for v in nonempty:
+                  for x in (v.split(";") if multi else [v]): cnt[x] += 1
+              print(f"COL {c} nonempty={len(nonempty)} multi={multi} distinct={len(cnt)} top=" + " || ".join(f"{k}:{n}" for k, n in cnt.most_common(12))[:900])
+          PY
+          head -c 600 /tmp/survey/packages/archive/2026/survey_results_schema.csv
