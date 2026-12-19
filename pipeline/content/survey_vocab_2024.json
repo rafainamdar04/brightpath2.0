@@ -1,0 +1,2615 @@
+[
+{
+"id": "ada",
+"label": "Ada",
+"name": "Ada",
+"cat": "Languages",
+"aliases": [
+"ada",
+"ada language"
+],
+"exact": []
+},
+{
+"id": "alibaba-cloud",
+"label": "Alibaba Cloud",
+"name": "Alibaba Cloud",
+"cat": "Cloud and platforms",
+"aliases": [
+"alibaba cloud"
+],
+"exact": []
+},
+{
+"id": "amazon-web-services",
+"label": "Amazon Web Services (AWS)",
+"name": "AWS",
+"cat": "Cloud and platforms",
+"aliases": [
+"aws",
+"amazon web services",
+"ec2",
+"s3",
+"aws lambda",
+"sagemaker"
+],
+"exact": []
+},
+{
+"id": "android-studio",
+"label": "Android Studio",
+"name": "Android Studio",
+"cat": "Developer tools",
+"aliases": [
+"android studio"
+],
+"exact": []
+},
+{
+"id": "angular",
+"label": "Angular",
+"name": "Angular",
+"cat": "Web frameworks",
+"aliases": [
+"angular"
+],
+"exact": []
+},
+{
+"id": "angularjs",
+"label": "AngularJS",
+"name": "AngularJS",
+"cat": "Web frameworks",
+"aliases": [
+"angularjs",
+"angular.js"
+],
+"exact": []
+},
+{
+"id": "ansible",
+"label": "Ansible",
+"name": "Ansible",
+"cat": "Tools and DevOps",
+"aliases": [
+"ansible"
+],
+"exact": []
+},
+{
+"id": "ant",
+"label": "Ant",
+"name": "Apache Ant",
+"cat": "Tools and DevOps",
+"aliases": [
+"apache ant"
+],
+"exact": []
+},
+{
+"id": "apache-kafka",
+"label": "Apache Kafka",
+"name": "Apache Kafka",
+"cat": "Libraries and frameworks",
+"aliases": [
+"apache kafka",
+"kafka"
+],
+"exact": []
+},
+{
+"id": "apache-spark",
+"label": "Apache Spark",
+"name": "Apache Spark",
+"cat": "Libraries and frameworks",
+"aliases": [
+"apache spark",
+"spark",
+"pyspark"
+],
+"exact": []
+},
+{
+"id": "apex",
+"label": "Apex",
+"name": "Apex",
+"cat": "Languages",
+"aliases": [
+"apex",
+"salesforce apex"
+],
+"exact": []
+},
+{
+"id": "apt",
+"label": "APT",
+"name": "APT",
+"cat": "Tools and DevOps",
+"aliases": [],
+"exact": []
+},
+{
+"id": "arduino",
+"label": "Arduino",
+"name": "Arduino",
+"cat": "Embedded",
+"aliases": [
+"arduino"
+],
+"exact": []
+},
+{
+"id": "aspdotnet",
+"label": "ASP.NET",
+"name": "ASP.NET",
+"cat": "Web frameworks",
+"aliases": [
+"asp.net",
+"asp.net mvc"
+],
+"exact": []
+},
+{
+"id": "aspdotnet-core",
+"label": "ASP.NET CORE",
+"name": "ASP.NET Core",
+"cat": "Web frameworks",
+"aliases": [
+"asp.net core",
+".net core",
+"aspnet core"
+],
+"exact": []
+},
+{
+"id": "assembly",
+"label": "Assembly",
+"name": "Assembly",
+"cat": "Languages",
+"aliases": [
+"assembly",
+"assembly language",
+"x86 assembly",
+"arm assembly"
+],
+"exact": []
+},
+{
+"id": "astro",
+"label": "Astro",
+"name": "Astro",
+"cat": "Web frameworks",
+"aliases": [
+"astro",
+"astro.build",
+"astro framework"
+],
+"exact": []
+},
+{
+"id": "azure-devops",
+"label": "Azure Devops",
+"name": "Azure DevOps",
+"cat": "Workflow",
+"aliases": [
+"azure devops",
+"azure pipelines"
+],
+"exact": []
+},
+{
+"id": "bash-shell",
+"label": "Bash/Shell (all shells)",
+"name": "Bash/Shell",
+"cat": "Languages",
+"aliases": [
+"bash/shell",
+"bash",
+"shell scripting",
+"shell script",
+"zsh",
+"unix shell"
+],
+"exact": []
+},
+{
+"id": "bigquery",
+"label": "BigQuery",
+"name": "BigQuery",
+"cat": "Databases",
+"aliases": [
+"bigquery"
+],
+"exact": []
+},
+{
+"id": "blazor",
+"label": "Blazor",
+"name": "Blazor",
+"cat": "Web frameworks",
+"aliases": [
+"blazor"
+],
+"exact": []
+},
+{
+"id": "boost-test",
+"label": "Boost.Test",
+"name": "Boost.Test",
+"cat": "Embedded",
+"aliases": [
+"boost.test"
+],
+"exact": []
+},
+{
+"id": "build2",
+"label": "build2",
+"name": "build2",
+"cat": "Embedded",
+"aliases": [],
+"exact": []
+},
+{
+"id": "bun",
+"label": "Bun",
+"name": "Bun",
+"cat": "Tools and DevOps",
+"aliases": [
+"bun",
+"bun.js",
+"bun runtime"
+],
+"exact": []
+},
+{
+"id": "c-lang",
+"label": "C",
+"name": "C",
+"cat": "Languages",
+"aliases": [],
+"exact": [
+"C"
+]
+},
+{
+"id": "capacitor",
+"label": "Capacitor",
+"name": "Capacitor",
+"cat": "Libraries and frameworks",
+"aliases": [
+"capacitor"
+],
+"exact": []
+},
+{
+"id": "cargo",
+"label": "Cargo",
+"name": "Cargo",
+"cat": "Embedded",
+"aliases": [],
+"exact": []
+},
+{
+"id": "cassandra",
+"label": "Cassandra",
+"name": "Cassandra",
+"cat": "Databases",
+"aliases": [
+"cassandra"
+],
+"exact": []
+},
+{
+"id": "catch2",
+"label": "Catch2",
+"name": "Catch2",
+"cat": "Embedded",
+"aliases": [
+"catch2"
+],
+"exact": []
+},
+{
+"id": "chef",
+"label": "Chef",
+"name": "Chef",
+"cat": "Tools and DevOps",
+"aliases": [
+"chef",
+"chef infra",
+"opscode chef"
+],
+"exact": []
+},
+{
+"id": "chocolatey",
+"label": "Chocolatey",
+"name": "Chocolatey",
+"cat": "Tools and DevOps",
+"aliases": [
+"chocolatey"
+],
+"exact": []
+},
+{
+"id": "clickhouse",
+"label": "Clickhouse",
+"name": "Clickhouse",
+"cat": "Databases",
+"aliases": [
+"clickhouse"
+],
+"exact": []
+},
+{
+"id": "clojure",
+"label": "Clojure",
+"name": "Clojure",
+"cat": "Languages",
+"aliases": [
+"clojure"
+],
+"exact": []
+},
+{
+"id": "cloud-firestore",
+"label": "Cloud Firestore",
+"name": "Firestore",
+"cat": "Databases",
+"aliases": [
+"firestore",
+"cloud firestore"
+],
+"exact": []
+},
+{
+"id": "cloudflare",
+"label": "Cloudflare",
+"name": "Cloudflare",
+"cat": "Cloud and platforms",
+"aliases": [
+"cloudflare"
+],
+"exact": []
+},
+{
+"id": "cmake",
+"label": "CMake",
+"name": "CMake",
+"cat": "Embedded",
+"aliases": [
+"cmake"
+],
+"exact": []
+},
+{
+"id": "cobol",
+"label": "Cobol",
+"name": "COBOL",
+"cat": "Languages",
+"aliases": [
+"cobol"
+],
+"exact": []
+},
+{
+"id": "cockroachdb",
+"label": "Cockroachdb",
+"name": "Cockroachdb",
+"cat": "Databases",
+"aliases": [
+"cockroachdb"
+],
+"exact": []
+},
+{
+"id": "codeigniter",
+"label": "CodeIgniter",
+"name": "CodeIgniter",
+"cat": "Web frameworks",
+"aliases": [
+"codeigniter"
+],
+"exact": []
+},
+{
+"id": "colocation",
+"label": "Colocation",
+"name": "Colocation",
+"cat": "Cloud and platforms",
+"aliases": [],
+"exact": []
+},
+{
+"id": "composer",
+"label": "Composer",
+"name": "Composer",
+"cat": "Tools and DevOps",
+"aliases": [
+"composer"
+],
+"exact": []
+},
+{
+"id": "confluence",
+"label": "Confluence",
+"name": "Confluence",
+"cat": "Workflow",
+"aliases": [
+"confluence"
+],
+"exact": []
+},
+{
+"id": "cordova",
+"label": "Cordova",
+"name": "Cordova",
+"cat": "Libraries and frameworks",
+"aliases": [
+"cordova"
+],
+"exact": []
+},
+{
+"id": "cosmos-db",
+"label": "Cosmos DB",
+"name": "Cosmos DB",
+"cat": "Databases",
+"aliases": [
+"cosmos db",
+"cosmosdb"
+],
+"exact": []
+},
+{
+"id": "couch-db",
+"label": "Couch DB",
+"name": "Couch DB",
+"cat": "Databases",
+"aliases": [
+"couch db"
+],
+"exact": []
+},
+{
+"id": "couchbase",
+"label": "Couchbase",
+"name": "Couchbase",
+"cat": "Databases",
+"aliases": [
+"couchbase"
+],
+"exact": []
+},
+{
+"id": "cpp",
+"label": "C++",
+"name": "C++",
+"cat": "Languages",
+"aliases": [
+"c++",
+"cpp"
+],
+"exact": []
+},
+{
+"id": "cppunit",
+"label": "cppunit",
+"name": "cppunit",
+"cat": "Embedded",
+"aliases": [
+"cppunit"
+],
+"exact": []
+},
+{
+"id": "crystal",
+"label": "Crystal",
+"name": "Crystal",
+"cat": "Languages",
+"aliases": [],
+"exact": []
+},
+{
+"id": "csharp",
+"label": "C#",
+"name": "C#",
+"cat": "Languages",
+"aliases": [
+"c#",
+"csharp",
+"c sharp"
+],
+"exact": []
+},
+{
+"id": "cuda",
+"label": "CUDA",
+"name": "CUDA",
+"cat": "Libraries and frameworks",
+"aliases": [
+"cuda"
+],
+"exact": []
+},
+{
+"id": "cute",
+"label": "CUTE",
+"name": "CUTE",
+"cat": "Embedded",
+"aliases": [],
+"exact": []
+},
+{
+"id": "dagger",
+"label": "Dagger",
+"name": "Dagger",
+"cat": "Tools and DevOps",
+"aliases": [
+"dagger",
+"dagger.io"
+],
+"exact": []
+},
+{
+"id": "dart",
+"label": "Dart",
+"name": "Dart",
+"cat": "Languages",
+"aliases": [
+"dart"
+],
+"exact": []
+},
+{
+"id": "databricks",
+"label": "Databricks",
+"name": "Databricks",
+"cat": "Cloud and platforms",
+"aliases": [
+"databricks"
+],
+"exact": []
+},
+{
+"id": "databricks-sql",
+"label": "Databricks SQL",
+"name": "Databricks SQL",
+"cat": "Databases",
+"aliases": [
+"databricks sql"
+],
+"exact": []
+},
+{
+"id": "datagrip",
+"label": "DataGrip",
+"name": "DataGrip",
+"cat": "Developer tools",
+"aliases": [
+"datagrip"
+],
+"exact": []
+},
+{
+"id": "datomic",
+"label": "Datomic",
+"name": "Datomic",
+"cat": "Databases",
+"aliases": [
+"datomic"
+],
+"exact": []
+},
+{
+"id": "delphi",
+"label": "Delphi",
+"name": "Delphi",
+"cat": "Languages",
+"aliases": [
+"delphi"
+],
+"exact": []
+},
+{
+"id": "deno",
+"label": "Deno",
+"name": "Deno",
+"cat": "Web frameworks",
+"aliases": [
+"deno"
+],
+"exact": []
+},
+{
+"id": "digital-ocean",
+"label": "Digital Ocean",
+"name": "DigitalOcean",
+"cat": "Cloud and platforms",
+"aliases": [
+"digitalocean",
+"digital ocean"
+],
+"exact": []
+},
+{
+"id": "directx",
+"label": "DirectX",
+"name": "DirectX",
+"cat": "Libraries and frameworks",
+"aliases": [
+"directx"
+],
+"exact": []
+},
+{
+"id": "django",
+"label": "Django",
+"name": "Django",
+"cat": "Web frameworks",
+"aliases": [
+"django"
+],
+"exact": []
+},
+{
+"id": "docker",
+"label": "Docker",
+"name": "Docker",
+"cat": "Tools and DevOps",
+"aliases": [
+"docker"
+],
+"exact": []
+},
+{
+"id": "doctest",
+"label": "doctest",
+"name": "doctest",
+"cat": "Embedded",
+"aliases": [
+"doctest"
+],
+"exact": []
+},
+{
+"id": "dotnet",
+"label": ".NET (5+) ",
+"name": ".NET",
+"cat": "Libraries and frameworks",
+"aliases": [
+".net",
+"dotnet",
+".net 6",
+".net 8"
+],
+"exact": []
+},
+{
+"id": "dotnet-framework",
+"label": ".NET Framework (1.0 - 4.8)",
+"name": ".NET Framework",
+"cat": "Libraries and frameworks",
+"aliases": [
+".net framework"
+],
+"exact": []
+},
+{
+"id": "dotnet-maui",
+"label": ".NET MAUI",
+"name": ".NET MAUI",
+"cat": "Libraries and frameworks",
+"aliases": [
+".net maui",
+"maui"
+],
+"exact": []
+},
+{
+"id": "drupal",
+"label": "Drupal",
+"name": "Drupal",
+"cat": "Web frameworks",
+"aliases": [
+"drupal"
+],
+"exact": []
+},
+{
+"id": "duckdb",
+"label": "DuckDB",
+"name": "DuckDB",
+"cat": "Databases",
+"aliases": [
+"duckdb"
+],
+"exact": []
+},
+{
+"id": "dynamodb",
+"label": "Dynamodb",
+"name": "DynamoDB",
+"cat": "Databases",
+"aliases": [
+"dynamodb"
+],
+"exact": []
+},
+{
+"id": "elasticsearch",
+"label": "Elasticsearch",
+"name": "Elasticsearch",
+"cat": "Databases",
+"aliases": [
+"elasticsearch",
+"elastic search",
+"elk stack",
+"opensearch"
+],
+"exact": []
+},
+{
+"id": "electron",
+"label": "Electron",
+"name": "Electron",
+"cat": "Libraries and frameworks",
+"aliases": [
+"electron"
+],
+"exact": []
+},
+{
+"id": "elixir",
+"label": "Elixir",
+"name": "Elixir",
+"cat": "Languages",
+"aliases": [
+"elixir"
+],
+"exact": []
+},
+{
+"id": "elm",
+"label": "Elm",
+"name": "Elm",
+"cat": "Web frameworks",
+"aliases": [
+"elm",
+"elm language",
+"elm-lang"
+],
+"exact": []
+},
+{
+"id": "erlang",
+"label": "Erlang",
+"name": "Erlang",
+"cat": "Languages",
+"aliases": [
+"erlang"
+],
+"exact": []
+},
+{
+"id": "eventstoredb",
+"label": "EventStoreDB",
+"name": "EventStoreDB",
+"cat": "Databases",
+"aliases": [
+"eventstoredb"
+],
+"exact": []
+},
+{
+"id": "express",
+"label": "Express",
+"name": "Express",
+"cat": "Web frameworks",
+"aliases": [
+"express",
+"express.js",
+"expressjs",
+"express js"
+],
+"exact": []
+},
+{
+"id": "fastapi",
+"label": "FastAPI",
+"name": "FastAPI",
+"cat": "Web frameworks",
+"aliases": [
+"fastapi"
+],
+"exact": []
+},
+{
+"id": "fastify",
+"label": "Fastify",
+"name": "Fastify",
+"cat": "Web frameworks",
+"aliases": [
+"fastify"
+],
+"exact": []
+},
+{
+"id": "firebase",
+"label": "Firebase",
+"name": "Firebase",
+"cat": "Cloud and platforms",
+"aliases": [
+"firebase"
+],
+"exact": []
+},
+{
+"id": "firebase-realtime-database",
+"label": "Firebase Realtime Database",
+"name": "Firebase Realtime DB",
+"cat": "Databases",
+"aliases": [
+"firebase realtime db",
+"firebase realtime database"
+],
+"exact": []
+},
+{
+"id": "firebird",
+"label": "Firebird",
+"name": "Firebird",
+"cat": "Databases",
+"aliases": [
+"firebird"
+],
+"exact": []
+},
+{
+"id": "flask",
+"label": "Flask",
+"name": "Flask",
+"cat": "Web frameworks",
+"aliases": [
+"flask"
+],
+"exact": []
+},
+{
+"id": "flutter",
+"label": "Flutter",
+"name": "Flutter",
+"cat": "Libraries and frameworks",
+"aliases": [
+"flutter"
+],
+"exact": []
+},
+{
+"id": "fly-io",
+"label": "Fly.io",
+"name": "Fly.io",
+"cat": "Cloud and platforms",
+"aliases": [
+"fly.io"
+],
+"exact": []
+},
+{
+"id": "fortran",
+"label": "Fortran",
+"name": "Fortran",
+"cat": "Languages",
+"aliases": [
+"fortran"
+],
+"exact": []
+},
+{
+"id": "fsharp",
+"label": "F#",
+"name": "F#",
+"cat": "Languages",
+"aliases": [
+"f#"
+],
+"exact": []
+},
+{
+"id": "gatsby",
+"label": "Gatsby",
+"name": "Gatsby",
+"cat": "Web frameworks",
+"aliases": [
+"gatsby"
+],
+"exact": []
+},
+{
+"id": "gdscript",
+"label": "GDScript",
+"name": "GDScript",
+"cat": "Languages",
+"aliases": [
+"gdscript"
+],
+"exact": []
+},
+{
+"id": "gnu-gcc",
+"label": "GNU GCC",
+"name": "GCC",
+"cat": "Embedded",
+"aliases": [
+"gcc"
+],
+"exact": []
+},
+{
+"id": "go-lang",
+"label": "Go",
+"name": "Go",
+"cat": "Languages",
+"aliases": [
+"golang",
+"go lang"
+],
+"exact": [
+"Go"
+]
+},
+{
+"id": "godot",
+"label": "Godot",
+"name": "Godot",
+"cat": "Tools and DevOps",
+"aliases": [
+"godot"
+],
+"exact": []
+},
+{
+"id": "google-cloud",
+"label": "Google Cloud",
+"name": "Google Cloud",
+"cat": "Cloud and platforms",
+"aliases": [
+"google cloud",
+"gcp",
+"google cloud platform"
+],
+"exact": []
+},
+{
+"id": "google-test",
+"label": "Google Test",
+"name": "GoogleTest",
+"cat": "Tools and DevOps",
+"aliases": [
+"googletest",
+"google test",
+"gtest"
+],
+"exact": []
+},
+{
+"id": "gradle",
+"label": "Gradle",
+"name": "Gradle",
+"cat": "Tools and DevOps",
+"aliases": [
+"gradle"
+],
+"exact": []
+},
+{
+"id": "groovy",
+"label": "Groovy",
+"name": "Groovy",
+"cat": "Languages",
+"aliases": [
+"groovy"
+],
+"exact": []
+},
+{
+"id": "gtk",
+"label": "GTK",
+"name": "GTK",
+"cat": "Libraries and frameworks",
+"aliases": [
+"gtk"
+],
+"exact": []
+},
+{
+"id": "h2",
+"label": "H2",
+"name": "H2",
+"cat": "Databases",
+"aliases": [
+"h2",
+"h2 database"
+],
+"exact": []
+},
+{
+"id": "hadoop",
+"label": "Hadoop",
+"name": "Hadoop",
+"cat": "Libraries and frameworks",
+"aliases": [
+"hadoop"
+],
+"exact": []
+},
+{
+"id": "haskell",
+"label": "Haskell",
+"name": "Haskell",
+"cat": "Languages",
+"aliases": [
+"haskell"
+],
+"exact": []
+},
+{
+"id": "heroku",
+"label": "Heroku",
+"name": "Heroku",
+"cat": "Cloud and platforms",
+"aliases": [
+"heroku"
+],
+"exact": []
+},
+{
+"id": "hetzner",
+"label": "Hetzner",
+"name": "Hetzner",
+"cat": "Cloud and platforms",
+"aliases": [
+"hetzner"
+],
+"exact": []
+},
+{
+"id": "homebrew",
+"label": "Homebrew",
+"name": "Homebrew",
+"cat": "Tools and DevOps",
+"aliases": [
+"homebrew"
+],
+"exact": []
+},
+{
+"id": "html-css",
+"label": "HTML/CSS",
+"name": "HTML/CSS",
+"cat": "Languages",
+"aliases": [
+"html/css",
+"html",
+"css",
+"html5",
+"css3",
+"scss",
+"sass"
+],
+"exact": []
+},
+{
+"id": "htmx",
+"label": "Htmx",
+"name": "htmx",
+"cat": "Web frameworks",
+"aliases": [
+"htmx"
+],
+"exact": []
+},
+{
+"id": "hugging-face-transformers",
+"label": "Hugging Face Transformers",
+"name": "Hugging Face",
+"cat": "Libraries and frameworks",
+"aliases": [
+"hugging face",
+"huggingface",
+"transformers library"
+],
+"exact": []
+},
+{
+"id": "ibm-cloud-or-watson",
+"label": "IBM Cloud Or Watson",
+"name": "IBM Cloud",
+"cat": "Cloud and platforms",
+"aliases": [
+"ibm cloud",
+"watson"
+],
+"exact": []
+},
+{
+"id": "ibm-db2",
+"label": "IBM DB2",
+"name": "IBM DB2",
+"cat": "Databases",
+"aliases": [
+"ibm db2"
+],
+"exact": []
+},
+{
+"id": "influxdb",
+"label": "InfluxDB",
+"name": "InfluxDB",
+"cat": "Databases",
+"aliases": [
+"influxdb"
+],
+"exact": []
+},
+{
+"id": "ionic",
+"label": "Ionic",
+"name": "Ionic",
+"cat": "Libraries and frameworks",
+"aliases": [
+"ionic"
+],
+"exact": []
+},
+{
+"id": "ipython",
+"label": "IPython",
+"name": "IPython",
+"cat": "Developer tools",
+"aliases": [
+"ipython"
+],
+"exact": []
+},
+{
+"id": "java",
+"label": "Java",
+"name": "Java",
+"cat": "Languages",
+"aliases": [
+"java"
+],
+"exact": []
+},
+{
+"id": "javascript",
+"label": "JavaScript",
+"name": "JavaScript",
+"cat": "Languages",
+"aliases": [
+"javascript"
+],
+"exact": []
+},
+{
+"id": "jax",
+"label": "JAX",
+"name": "JAX",
+"cat": "Libraries and frameworks",
+"aliases": [
+"jax"
+],
+"exact": []
+},
+{
+"id": "jira",
+"label": "Jira",
+"name": "Jira",
+"cat": "Workflow",
+"aliases": [
+"jira"
+],
+"exact": []
+},
+{
+"id": "jquery",
+"label": "jQuery",
+"name": "jQuery",
+"cat": "Web frameworks",
+"aliases": [
+"jquery"
+],
+"exact": []
+},
+{
+"id": "julia",
+"label": "Julia",
+"name": "Julia",
+"cat": "Languages",
+"aliases": [
+"julia",
+"julia language",
+"julialang"
+],
+"exact": []
+},
+{
+"id": "jupyter-notebook-jupyterlab",
+"label": "Jupyter Notebook/JupyterLab",
+"name": "Jupyter",
+"cat": "Developer tools",
+"aliases": [
+"jupyter",
+"jupyter notebook",
+"jupyterlab",
+"google colab",
+"colab"
+],
+"exact": []
+},
+{
+"id": "keras",
+"label": "Keras",
+"name": "Keras",
+"cat": "Libraries and frameworks",
+"aliases": [
+"keras"
+],
+"exact": []
+},
+{
+"id": "kotlin",
+"label": "Kotlin",
+"name": "Kotlin",
+"cat": "Languages",
+"aliases": [
+"kotlin"
+],
+"exact": []
+},
+{
+"id": "ktor",
+"label": "Ktor",
+"name": "Ktor",
+"cat": "Libraries and frameworks",
+"aliases": [
+"ktor"
+],
+"exact": []
+},
+{
+"id": "kubernetes",
+"label": "Kubernetes",
+"name": "Kubernetes",
+"cat": "Tools and DevOps",
+"aliases": [
+"kubernetes"
+],
+"exact": []
+},
+{
+"id": "laravel",
+"label": "Laravel",
+"name": "Laravel",
+"cat": "Web frameworks",
+"aliases": [
+"laravel"
+],
+"exact": []
+},
+{
+"id": "linode-now-akamai",
+"label": "Linode, now Akamai",
+"name": "Linode",
+"cat": "Cloud and platforms",
+"aliases": [
+"linode"
+],
+"exact": []
+},
+{
+"id": "lisp",
+"label": "Lisp",
+"name": "Lisp",
+"cat": "Languages",
+"aliases": [
+"lisp",
+"common lisp"
+],
+"exact": []
+},
+{
+"id": "llvm-s-clang",
+"label": "LLVM's Clang",
+"name": "Clang/LLVM",
+"cat": "Embedded",
+"aliases": [
+"clang/llvm",
+"clang",
+"llvm"
+],
+"exact": []
+},
+{
+"id": "lua",
+"label": "Lua",
+"name": "Lua",
+"cat": "Languages",
+"aliases": [
+"lua"
+],
+"exact": []
+},
+{
+"id": "make",
+"label": "Make",
+"name": "Make",
+"cat": "Tools and DevOps",
+"aliases": [
+"make",
+"makefile",
+"gnu make"
+],
+"exact": []
+},
+{
+"id": "managed-hosting",
+"label": "Managed Hosting",
+"name": "Managed hosting",
+"cat": "Cloud and platforms",
+"aliases": [],
+"exact": []
+},
+{
+"id": "mariadb",
+"label": "MariaDB",
+"name": "MariaDB",
+"cat": "Databases",
+"aliases": [
+"mariadb"
+],
+"exact": []
+},
+{
+"id": "matlab",
+"label": "MATLAB",
+"name": "MATLAB",
+"cat": "Languages",
+"aliases": [
+"matlab",
+"simulink"
+],
+"exact": []
+},
+{
+"id": "maven",
+"label": "Maven (build tool)",
+"name": "Maven",
+"cat": "Tools and DevOps",
+"aliases": [
+"maven"
+],
+"exact": []
+},
+{
+"id": "meson",
+"label": "Meson",
+"name": "Meson",
+"cat": "Embedded",
+"aliases": [
+"meson"
+],
+"exact": []
+},
+{
+"id": "mfc",
+"label": "MFC",
+"name": "MFC",
+"cat": "Libraries and frameworks",
+"aliases": [
+"mfc"
+],
+"exact": []
+},
+{
+"id": "micronaut",
+"label": "Micronaut",
+"name": "Micronaut",
+"cat": "Embedded",
+"aliases": [
+"micronaut"
+],
+"exact": []
+},
+{
+"id": "micropython",
+"label": "MicroPython",
+"name": "MicroPython",
+"cat": "Languages",
+"aliases": [
+"micropython"
+],
+"exact": []
+},
+{
+"id": "microsoft-access",
+"label": "Microsoft Access",
+"name": "Microsoft Access",
+"cat": "Databases",
+"aliases": [
+"microsoft access"
+],
+"exact": []
+},
+{
+"id": "microsoft-azure",
+"label": "Microsoft Azure",
+"name": "Azure",
+"cat": "Cloud and platforms",
+"aliases": [
+"azure",
+"microsoft azure"
+],
+"exact": []
+},
+{
+"id": "microsoft-sql-server",
+"label": "Microsoft SQL Server",
+"name": "SQL Server",
+"cat": "Databases",
+"aliases": [
+"sql server",
+"mssql",
+"ms sql",
+"t-sql",
+"tsql"
+],
+"exact": []
+},
+{
+"id": "miro",
+"label": "Miro",
+"name": "Miro",
+"cat": "Workflow",
+"aliases": [
+"miro"
+],
+"exact": []
+},
+{
+"id": "mlflow",
+"label": "mlflow",
+"name": "MLflow",
+"cat": "Libraries and frameworks",
+"aliases": [
+"mlflow"
+],
+"exact": []
+},
+{
+"id": "mongodb",
+"label": "MongoDB",
+"name": "MongoDB",
+"cat": "Databases",
+"aliases": [
+"mongodb",
+"mongo db",
+"mongoose"
+],
+"exact": []
+},
+{
+"id": "msbuild",
+"label": "MSBuild",
+"name": "MSBuild",
+"cat": "Tools and DevOps",
+"aliases": [
+"msbuild"
+],
+"exact": []
+},
+{
+"id": "msvc",
+"label": "MSVC",
+"name": "MSVC",
+"cat": "Embedded",
+"aliases": [
+"msvc"
+],
+"exact": []
+},
+{
+"id": "mysql",
+"label": "MySQL",
+"name": "MySQL",
+"cat": "Databases",
+"aliases": [
+"mysql"
+],
+"exact": []
+},
+{
+"id": "neo4j",
+"label": "Neo4J",
+"name": "Neo4j",
+"cat": "Databases",
+"aliases": [
+"neo4j",
+"cypher query"
+],
+"exact": []
+},
+{
+"id": "nestjs",
+"label": "NestJS",
+"name": "NestJS",
+"cat": "Web frameworks",
+"aliases": [
+"nestjs"
+],
+"exact": []
+},
+{
+"id": "netlify",
+"label": "Netlify",
+"name": "Netlify",
+"cat": "Cloud and platforms",
+"aliases": [
+"netlify"
+],
+"exact": []
+},
+{
+"id": "next-js",
+"label": "Next.js",
+"name": "Next.js",
+"cat": "Web frameworks",
+"aliases": [
+"next.js",
+"nextjs"
+],
+"exact": []
+},
+{
+"id": "nim",
+"label": "Nim",
+"name": "Nim",
+"cat": "Languages",
+"aliases": [],
+"exact": []
+},
+{
+"id": "ninja",
+"label": "Ninja",
+"name": "Ninja",
+"cat": "Embedded",
+"aliases": [
+"ninja",
+"ninja build"
+],
+"exact": []
+},
+{
+"id": "nix",
+"label": "Nix",
+"name": "Nix",
+"cat": "Tools and DevOps",
+"aliases": [
+"nix",
+"nixos",
+"nix flakes"
+],
+"exact": []
+},
+{
+"id": "node-js",
+"label": "Node.js",
+"name": "Node.js",
+"cat": "Web frameworks",
+"aliases": [
+"node.js",
+"nodejs",
+"node js"
+],
+"exact": []
+},
+{
+"id": "notion",
+"label": "Notion",
+"name": "Notion",
+"cat": "Workflow",
+"aliases": [
+"notion"
+],
+"exact": []
+},
+{
+"id": "npm",
+"label": "npm",
+"name": "npm",
+"cat": "Tools and DevOps",
+"aliases": [
+"npm"
+],
+"exact": []
+},
+{
+"id": "nuget",
+"label": "NuGet",
+"name": "NuGet",
+"cat": "Tools and DevOps",
+"aliases": [
+"nuget"
+],
+"exact": []
+},
+{
+"id": "numpy",
+"label": "NumPy",
+"name": "NumPy",
+"cat": "Libraries and frameworks",
+"aliases": [
+"numpy"
+],
+"exact": []
+},
+{
+"id": "nuxt-js",
+"label": "Nuxt.js",
+"name": "Nuxt",
+"cat": "Web frameworks",
+"aliases": [
+"nuxt",
+"nuxt.js"
+],
+"exact": []
+},
+{
+"id": "objective-c",
+"label": "Objective-C",
+"name": "Objective-C",
+"cat": "Languages",
+"aliases": [
+"objective-c"
+],
+"exact": []
+},
+{
+"id": "ocaml",
+"label": "OCaml",
+"name": "OCaml",
+"cat": "Languages",
+"aliases": [
+"ocaml"
+],
+"exact": []
+},
+{
+"id": "opencl",
+"label": "OpenCL",
+"name": "OpenCL",
+"cat": "Libraries and frameworks",
+"aliases": [
+"opencl"
+],
+"exact": []
+},
+{
+"id": "opencv",
+"label": "Opencv",
+"name": "OpenCV",
+"cat": "Libraries and frameworks",
+"aliases": [
+"opencv",
+"cv2"
+],
+"exact": []
+},
+{
+"id": "opengl",
+"label": "OpenGL",
+"name": "OpenGL",
+"cat": "Libraries and frameworks",
+"aliases": [
+"opengl"
+],
+"exact": []
+},
+{
+"id": "openshift",
+"label": "OpenShift",
+"name": "OpenShift",
+"cat": "Cloud and platforms",
+"aliases": [
+"openshift"
+],
+"exact": []
+},
+{
+"id": "openstack",
+"label": "OpenStack",
+"name": "OpenStack",
+"cat": "Cloud and platforms",
+"aliases": [
+"openstack"
+],
+"exact": []
+},
+{
+"id": "oracle",
+"label": "Oracle",
+"name": "Oracle DB",
+"cat": "Databases",
+"aliases": [
+"oracle db",
+"oracle database",
+"pl/sql",
+"plsql",
+"oracle sql"
+],
+"exact": []
+},
+{
+"id": "oracle-cloud-infrastructure",
+"label": "Oracle Cloud Infrastructure (OCI)",
+"name": "Oracle Cloud",
+"cat": "Cloud and platforms",
+"aliases": [
+"oracle cloud",
+"oci"
+],
+"exact": []
+},
+{
+"id": "ovh",
+"label": "OVH",
+"name": "OVH",
+"cat": "Cloud and platforms",
+"aliases": [
+"ovh"
+],
+"exact": []
+},
+{
+"id": "pacman",
+"label": "Pacman",
+"name": "Pacman",
+"cat": "Tools and DevOps",
+"aliases": [],
+"exact": []
+},
+{
+"id": "pandas",
+"label": "Pandas",
+"name": "Pandas",
+"cat": "Libraries and frameworks",
+"aliases": [
+"pandas"
+],
+"exact": []
+},
+{
+"id": "perl",
+"label": "Perl",
+"name": "Perl",
+"cat": "Languages",
+"aliases": [
+"perl"
+],
+"exact": []
+},
+{
+"id": "phoenix",
+"label": "Phoenix",
+"name": "Phoenix",
+"cat": "Web frameworks",
+"aliases": [
+"phoenix",
+"phoenix framework",
+"elixir phoenix"
+],
+"exact": []
+},
+{
+"id": "php",
+"label": "PHP",
+"name": "PHP",
+"cat": "Languages",
+"aliases": [
+"php"
+],
+"exact": []
+},
+{
+"id": "pip",
+"label": "Pip",
+"name": "pip",
+"cat": "Tools and DevOps",
+"aliases": [],
+"exact": []
+},
+{
+"id": "platformio",
+"label": "PlatformIO",
+"name": "PlatformIO",
+"cat": "Embedded",
+"aliases": [
+"platformio"
+],
+"exact": []
+},
+{
+"id": "play-framework",
+"label": "Play Framework",
+"name": "Play Framework",
+"cat": "Web frameworks",
+"aliases": [
+"play framework"
+],
+"exact": []
+},
+{
+"id": "pnpm",
+"label": "pnpm",
+"name": "pnpm",
+"cat": "Tools and DevOps",
+"aliases": [
+"pnpm"
+],
+"exact": []
+},
+{
+"id": "podman",
+"label": "Podman",
+"name": "Podman",
+"cat": "Tools and DevOps",
+"aliases": [
+"podman"
+],
+"exact": []
+},
+{
+"id": "postgresql",
+"label": "PostgreSQL",
+"name": "PostgreSQL",
+"cat": "Databases",
+"aliases": [
+"postgresql",
+"postgres",
+"psql"
+],
+"exact": []
+},
+{
+"id": "powershell",
+"label": "PowerShell",
+"name": "PowerShell",
+"cat": "Languages",
+"aliases": [
+"powershell"
+],
+"exact": []
+},
+{
+"id": "presto",
+"label": "Presto",
+"name": "Presto",
+"cat": "Databases",
+"aliases": [
+"presto"
+],
+"exact": []
+},
+{
+"id": "prolog",
+"label": "Prolog",
+"name": "Prolog",
+"cat": "Languages",
+"aliases": [
+"prolog"
+],
+"exact": []
+},
+{
+"id": "pulumi",
+"label": "Pulumi",
+"name": "Pulumi",
+"cat": "Tools and DevOps",
+"aliases": [
+"pulumi"
+],
+"exact": []
+},
+{
+"id": "puppet",
+"label": "Puppet",
+"name": "Puppet",
+"cat": "Tools and DevOps",
+"aliases": [
+"puppet"
+],
+"exact": []
+},
+{
+"id": "python",
+"label": "Python",
+"name": "Python",
+"cat": "Languages",
+"aliases": [
+"python"
+],
+"exact": []
+},
+{
+"id": "pythonanywhere",
+"label": "PythonAnywhere",
+"name": "PythonAnywhere",
+"cat": "Cloud and platforms",
+"aliases": [
+"pythonanywhere"
+],
+"exact": []
+},
+{
+"id": "qmake",
+"label": "QMake",
+"name": "QMake",
+"cat": "Embedded",
+"aliases": [
+"qmake"
+],
+"exact": []
+},
+{
+"id": "qt",
+"label": "Qt",
+"name": "Qt",
+"cat": "Libraries and frameworks",
+"aliases": [
+"qt",
+"qt framework",
+"pyqt",
+"qt5",
+"qt6"
+],
+"exact": []
+},
+{
+"id": "quarkus",
+"label": "Quarkus",
+"name": "Quarkus",
+"cat": "Libraries and frameworks",
+"aliases": [
+"quarkus"
+],
+"exact": []
+},
+{
+"id": "r-lang",
+"label": "R",
+"name": "R",
+"cat": "Languages",
+"aliases": [
+"r programming",
+"rlang"
+],
+"exact": [
+"R"
+]
+},
+{
+"id": "rabbitmq",
+"label": "RabbitMQ",
+"name": "RabbitMQ",
+"cat": "Libraries and frameworks",
+"aliases": [
+"rabbitmq"
+],
+"exact": []
+},
+{
+"id": "raspberry-pi",
+"label": "Raspberry Pi",
+"name": "Raspberry Pi",
+"cat": "Embedded",
+"aliases": [
+"raspberry pi",
+"raspberrypi"
+],
+"exact": []
+},
+{
+"id": "ravendb",
+"label": "RavenDB",
+"name": "RavenDB",
+"cat": "Databases",
+"aliases": [
+"ravendb"
+],
+"exact": []
+},
+{
+"id": "react",
+"label": "React",
+"name": "React",
+"cat": "Web frameworks",
+"aliases": [
+"react"
+],
+"exact": []
+},
+{
+"id": "react-native",
+"label": "React Native",
+"name": "React Native",
+"cat": "Libraries and frameworks",
+"aliases": [
+"react native"
+],
+"exact": []
+},
+{
+"id": "redis",
+"label": "Redis",
+"name": "Redis",
+"cat": "Databases",
+"aliases": [
+"redis"
+],
+"exact": []
+},
+{
+"id": "remix",
+"label": "Remix",
+"name": "Remix",
+"cat": "Web frameworks",
+"aliases": [
+"remix",
+"remix.run",
+"remix framework"
+],
+"exact": []
+},
+{
+"id": "render",
+"label": "Render",
+"name": "Render",
+"cat": "Cloud and platforms",
+"aliases": [
+"render",
+"render.com"
+],
+"exact": []
+},
+{
+"id": "roslyn",
+"label": "Roslyn",
+"name": "Roslyn",
+"cat": "Libraries and frameworks",
+"aliases": [
+"roslyn"
+],
+"exact": []
+},
+{
+"id": "rstudio",
+"label": "RStudio",
+"name": "RStudio",
+"cat": "Developer tools",
+"aliases": [
+"rstudio"
+],
+"exact": []
+},
+{
+"id": "ruby",
+"label": "Ruby",
+"name": "Ruby",
+"cat": "Languages",
+"aliases": [
+"ruby"
+],
+"exact": []
+},
+{
+"id": "ruby-on-rails",
+"label": "Ruby on Rails",
+"name": "Ruby on Rails",
+"cat": "Web frameworks",
+"aliases": [
+"ruby on rails",
+"rails",
+"ror"
+],
+"exact": []
+},
+{
+"id": "ruff",
+"label": "Ruff",
+"name": "Ruff",
+"cat": "Libraries and frameworks",
+"aliases": [
+"ruff"
+],
+"exact": []
+},
+{
+"id": "rust",
+"label": "Rust",
+"name": "Rust",
+"cat": "Languages",
+"aliases": [
+"rust"
+],
+"exact": []
+},
+{
+"id": "scala",
+"label": "Scala",
+"name": "Scala",
+"cat": "Languages",
+"aliases": [
+"scala"
+],
+"exact": []
+},
+{
+"id": "scaleway",
+"label": "Scaleway",
+"name": "Scaleway",
+"cat": "Cloud and platforms",
+"aliases": [
+"scaleway"
+],
+"exact": []
+},
+{
+"id": "scikit-learn",
+"label": "Scikit-Learn",
+"name": "scikit-learn",
+"cat": "Libraries and frameworks",
+"aliases": [
+"scikit-learn",
+"sklearn",
+"scikit learn"
+],
+"exact": []
+},
+{
+"id": "scons",
+"label": "SCons",
+"name": "SCons",
+"cat": "Embedded",
+"aliases": [
+"scons"
+],
+"exact": []
+},
+{
+"id": "snowflake",
+"label": "Snowflake",
+"name": "Snowflake",
+"cat": "Databases",
+"aliases": [
+"snowflake"
+],
+"exact": []
+},
+{
+"id": "solid-js",
+"label": "Solid.js",
+"name": "SolidJS",
+"cat": "Web frameworks",
+"aliases": [
+"solidjs",
+"solid.js"
+],
+"exact": []
+},
+{
+"id": "solidity",
+"label": "Solidity",
+"name": "Solidity",
+"cat": "Languages",
+"aliases": [
+"solidity"
+],
+"exact": []
+},
+{
+"id": "solr",
+"label": "Solr",
+"name": "Solr",
+"cat": "Databases",
+"aliases": [
+"solr"
+],
+"exact": []
+},
+{
+"id": "spring-boot",
+"label": "Spring Boot",
+"name": "Spring Boot",
+"cat": "Web frameworks",
+"aliases": [
+"spring boot",
+"springboot"
+],
+"exact": []
+},
+{
+"id": "spring-framework",
+"label": "Spring Framework",
+"name": "Spring",
+"cat": "Libraries and frameworks",
+"aliases": [
+"spring",
+"spring framework",
+"spring mvc"
+],
+"exact": []
+},
+{
+"id": "spyder",
+"label": "Spyder",
+"name": "Spyder",
+"cat": "Developer tools",
+"aliases": [
+"spyder"
+],
+"exact": []
+},
+{
+"id": "sql",
+"label": "SQL",
+"name": "SQL",
+"cat": "Languages",
+"aliases": [
+"sql"
+],
+"exact": []
+},
+{
+"id": "sqlite",
+"label": "SQLite",
+"name": "SQLite",
+"cat": "Databases",
+"aliases": [
+"sqlite"
+],
+"exact": []
+},
+{
+"id": "strapi",
+"label": "Strapi",
+"name": "Strapi",
+"cat": "Web frameworks",
+"aliases": [
+"strapi"
+],
+"exact": []
+},
+{
+"id": "supabase",
+"label": "Supabase",
+"name": "Supabase",
+"cat": "Cloud and platforms",
+"aliases": [
+"supabase"
+],
+"exact": []
+},
+{
+"id": "svelte",
+"label": "Svelte",
+"name": "Svelte",
+"cat": "Web frameworks",
+"aliases": [
+"svelte",
+"sveltekit"
+],
+"exact": []
+},
+{
+"id": "swift",
+"label": "Swift",
+"name": "Swift",
+"cat": "Languages",
+"aliases": [
+"swift"
+],
+"exact": []
+},
+{
+"id": "swiftui",
+"label": "SwiftUI",
+"name": "SwiftUI",
+"cat": "Libraries and frameworks",
+"aliases": [
+"swiftui"
+],
+"exact": []
+},
+{
+"id": "symfony",
+"label": "Symfony",
+"name": "Symfony",
+"cat": "Web frameworks",
+"aliases": [
+"symfony"
+],
+"exact": []
+},
+{
+"id": "tauri",
+"label": "Tauri",
+"name": "Tauri",
+"cat": "Libraries and frameworks",
+"aliases": [
+"tauri"
+],
+"exact": []
+},
+{
+"id": "tensorflow",
+"label": "TensorFlow",
+"name": "TensorFlow",
+"cat": "Libraries and frameworks",
+"aliases": [
+"tensorflow"
+],
+"exact": []
+},
+{
+"id": "terraform",
+"label": "Terraform",
+"name": "Terraform",
+"cat": "Tools and DevOps",
+"aliases": [
+"terraform"
+],
+"exact": []
+},
+{
+"id": "tidb",
+"label": "TiDB",
+"name": "TiDB",
+"cat": "Databases",
+"aliases": [
+"tidb"
+],
+"exact": []
+},
+{
+"id": "tidyverse",
+"label": "Tidyverse",
+"name": "tidyverse",
+"cat": "Libraries and frameworks",
+"aliases": [
+"tidyverse",
+"dplyr",
+"ggplot2"
+],
+"exact": []
+},
+{
+"id": "torch-pytorch",
+"label": "Torch/PyTorch",
+"name": "PyTorch",
+"cat": "Libraries and frameworks",
+"aliases": [
+"pytorch",
+"torch"
+],
+"exact": []
+},
+{
+"id": "typescript",
+"label": "TypeScript",
+"name": "TypeScript",
+"cat": "Languages",
+"aliases": [
+"typescript"
+],
+"exact": []
+},
+{
+"id": "unity-3d",
+"label": "Unity 3D",
+"name": "Unity",
+"cat": "Tools and DevOps",
+"aliases": [
+"unity",
+"unity3d",
+"unity 3d"
+],
+"exact": []
+},
+{
+"id": "unreal-engine",
+"label": "Unreal Engine",
+"name": "Unreal Engine",
+"cat": "Tools and DevOps",
+"aliases": [
+"unreal engine",
+"ue4",
+"ue5",
+"unreal"
+],
+"exact": []
+},
+{
+"id": "vba",
+"label": "VBA",
+"name": "VBA",
+"cat": "Languages",
+"aliases": [
+"vba"
+],
+"exact": []
+},
+{
+"id": "vercel",
+"label": "Vercel",
+"name": "Vercel",
+"cat": "Cloud and platforms",
+"aliases": [
+"vercel"
+],
+"exact": []
+},
+{
+"id": "visual-basic",
+"label": "Visual Basic (.Net)",
+"name": "Visual Basic .NET",
+"cat": "Languages",
+"aliases": [
+"visual basic .net",
+"vb.net",
+"visual basic"
+],
+"exact": []
+},
+{
+"id": "visual-studio-solution",
+"label": "Visual Studio Solution",
+"name": "Visual Studio solutions",
+"cat": "Tools and DevOps",
+"aliases": [],
+"exact": []
+},
+{
+"id": "vite",
+"label": "Vite",
+"name": "Vite",
+"cat": "Tools and DevOps",
+"aliases": [
+"vite"
+],
+"exact": []
+},
+{
+"id": "vmware",
+"label": "VMware",
+"name": "VMware",
+"cat": "Cloud and platforms",
+"aliases": [
+"vmware"
+],
+"exact": []
+},
+{
+"id": "vue-js",
+"label": "Vue.js",
+"name": "Vue.js",
+"cat": "Web frameworks",
+"aliases": [
+"vue.js",
+"vue",
+"vuejs"
+],
+"exact": []
+},
+{
+"id": "vultr",
+"label": "Vultr",
+"name": "Vultr",
+"cat": "Cloud and platforms",
+"aliases": [
+"vultr"
+],
+"exact": []
+},
+{
+"id": "webpack",
+"label": "Webpack",
+"name": "Webpack",
+"cat": "Tools and DevOps",
+"aliases": [
+"webpack"
+],
+"exact": []
+},
+{
+"id": "wordpress",
+"label": "WordPress",
+"name": "WordPress",
+"cat": "Web frameworks",
+"aliases": [
+"wordpress"
+],
+"exact": []
+},
+{
+"id": "xamarin",
+"label": "Xamarin",
+"name": "Xamarin",
+"cat": "Libraries and frameworks",
+"aliases": [
+"xamarin"
+],
+"exact": []
+},
+{
+"id": "xcode",
+"label": "Xcode",
+"name": "Xcode",
+"cat": "Developer tools",
+"aliases": [
+"xcode"
+],
+"exact": []
+},
+{
+"id": "yarn",
+"label": "Yarn",
+"name": "Yarn",
+"cat": "Tools and DevOps",
+"aliases": [
+"yarn"
+],
+"exact": []
+},
+{
+"id": "yii-2",
+"label": "Yii 2",
+"name": "Yii",
+"cat": "Web frameworks",
+"aliases": [
+"yii",
+"yii2"
+],
+"exact": []
+},
+{
+"id": "zephyr",
+"label": "Zephyr",
+"name": "Zephyr",
+"cat": "Languages",
+"aliases": [
+"zephyr",
+"zephyr rtos"
+],
+"exact": []
+},
+{
+"id": "zig",
+"label": "Zig",
+"name": "Zig",
+"cat": "Languages",
+"aliases": [
+"zig"
+],
+"exact": []
+},
+{
+"id": "zmk",
+"label": "ZMK",
+"name": "ZMK",
+"cat": "Embedded",
+"aliases": [],
+"exact": []
+}
+]
